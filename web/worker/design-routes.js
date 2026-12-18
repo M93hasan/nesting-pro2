@@ -1,4 +1,10 @@
 /** Admin design drafts and public design publishing; original SQL and confirmations kept. */
+const upsertSettingSql=key=>`INSERT INTO system_settings(key,value_json,updated_at) VALUES('${key}',?,CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,updated_at=CURRENT_TIMESTAMP`;
+const UPSERT_PUBLISHED_SQL=upsertSettingSql('design_published_v1');
+const UPSERT_DRAFT_SQL=upsertSettingSql('design_draft_v1');
+const INSERT_REVISION_SQL='INSERT INTO design_revision_store(document_json) VALUES(?)';
+const upsertSetting=(env,sql,value)=>env.DB.prepare(sql).bind(value);
+
 export async function handleDesignRoutes(request,env,path,{
   json,parseDesignPayload,adminSessionValid,body,audit,
 }) {
@@ -31,7 +37,7 @@ export async function handleDesignRoutes(request,env,path,{
       await env.DB.batch([
         env.DB.prepare("INSERT INTO design_publication_log(document_json,action) VALUES(?,'before_publish')").bind(previous?.value_json??null),
         env.DB.prepare("INSERT INTO design_publication_log(document_json,action,source_revision) VALUES(?,'publish',?)").bind(encoded,data.versionId),
-        env.DB.prepare("INSERT INTO system_settings(key,value_json,updated_at) VALUES('design_published_v1',?,CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,updated_at=CURRENT_TIMESTAMP").bind(encoded)
+        upsertSetting(env,UPSERT_PUBLISHED_SQL,encoded)
       ]);
       await audit(env,'design_published',{actorType:'admin',detail:String(data.versionId)});
       return json({published:document});
@@ -45,7 +51,7 @@ export async function handleDesignRoutes(request,env,path,{
       try{if(row.document_json)document=parseDesignPayload(JSON.parse(row.document_json));}catch{return json({error:'Kayıtlı yayın geçersiz.'},400);}
       await env.DB.batch([
         env.DB.prepare("INSERT INTO design_publication_log(document_json,action) VALUES(?,'rollback')").bind(document?JSON.stringify(document):null),
-        document?env.DB.prepare("INSERT INTO system_settings(key,value_json,updated_at) VALUES('design_published_v1',?,CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,updated_at=CURRENT_TIMESTAMP").bind(JSON.stringify(document)):env.DB.prepare("DELETE FROM system_settings WHERE key='design_published_v1'")
+        document?upsertSetting(env,UPSERT_PUBLISHED_SQL,JSON.stringify(document)):env.DB.prepare("DELETE FROM system_settings WHERE key='design_published_v1'")
       ]);
       await audit(env,'design_rolled_back',{actorType:'admin',detail:String(data.publicationId)});
       return json({published:document});
@@ -66,8 +72,8 @@ export async function handleDesignRoutes(request,env,path,{
       if(raw.length>70000)return json({error:'Tasarım fazla büyük.'},413);
       let document;try{document=parseDesignPayload(JSON.parse(raw));}catch(error){return json({error:error.message},400);}
       const encoded=JSON.stringify(document);
-      await env.DB.prepare("INSERT INTO system_settings(key,value_json,updated_at) VALUES('design_draft_v1',?,CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,updated_at=CURRENT_TIMESTAMP").bind(encoded).run();
-      const revision=await env.DB.prepare('INSERT INTO design_revision_store(document_json) VALUES(?)').bind(encoded).run();
+      await upsertSetting(env,UPSERT_DRAFT_SQL,encoded).run();
+      const revision=await env.DB.prepare(INSERT_REVISION_SQL).bind(encoded).run();
       const revisionId=revision?.meta?.last_row_id;
       await audit(env,'design_draft_saved',{actorType:'admin',detail:'Draft revision recorded'});
       return json({draft:document,revisionId:Number.isSafeInteger(revisionId)&&revisionId>0?revisionId:null});
@@ -79,8 +85,8 @@ export async function handleDesignRoutes(request,env,path,{
       if(!row)return json({error:'Sürüm bulunamadı.'},404);
       let document;try{document=parseDesignPayload(JSON.parse(row.document_json));}catch{return json({error:'Sürüm geçersiz.'},400);}
       const encoded=JSON.stringify(document);
-      await env.DB.prepare("INSERT INTO system_settings(key,value_json,updated_at) VALUES('design_draft_v1',?,CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,updated_at=CURRENT_TIMESTAMP").bind(encoded).run();
-      await env.DB.prepare('INSERT INTO design_revision_store(document_json) VALUES(?)').bind(encoded).run();
+      await upsertSetting(env,UPSERT_DRAFT_SQL,encoded).run();
+      await env.DB.prepare(INSERT_REVISION_SQL).bind(encoded).run();
       await audit(env,'design_draft_restored',{actorType:'admin',detail:String(id)});
       return json({draft:document});
     }

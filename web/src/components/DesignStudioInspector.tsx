@@ -3,6 +3,10 @@ import type {DesignZone,ZoneStyle} from './design-zone-styles';
 import type {Design} from './design-studio-draft';
 import {draggableZones,movementLimit,zoneNames} from './design-studio-zones';
 
+function RangeField({label,ariaLabel,value,min,max,unit='',onChange}:{label:string;ariaLabel:string;value:number;min:number;max:number;unit?:string;onChange:(value:number)=>void}) {
+  return <label className="editor-slider-label"><span>{label}</span><output>{value}{unit}</output><input aria-label={ariaLabel} type="range" min={min} max={max} value={value} onChange={e=>onChange(Number(e.target.value))}/></label>;
+}
+
 export default function DesignStudioInspector({design,selectedBlock,selectedZone,selectedDetail,zoneStyle,modifyBlock,setStorageError,shiftBlock,duplicateBlock,removeBlock,changeZoneStyle,apply,resetZone}: {
   design: Design;
   selectedBlock: DesignBlock | undefined;
@@ -34,15 +38,18 @@ export default function DesignStudioInspector({design,selectedBlock,selectedZone
             <div className="editor-property-group"><div className="editor-property-title">Görünüm</div>
               <label className="editor-color-field">Yazı rengi<input aria-label="Bileşen yazı rengi" type="color" value={selectedBlock.color??'#24354f'} onChange={e=>modifyBlock({color:e.target.value})}/></label>
               <label className="editor-color-field">Arka plan<input aria-label="Bileşen arka planı" type="color" value={selectedBlock.background??'#ffffff'} onChange={e=>modifyBlock({background:e.target.value})}/></label>
-              {([['fontSize','Yazı boyutu',10,36],['padding','Boşluk',0,48],['radius','Köşe',0,40],['width','Genişlik',40,650],['opacity','Saydamlık',0,100]] as const).map(([key,label,min,max])=><label key={key} className="editor-slider-label"><span>{label}</span><output>{selectedBlock[key]??(key==='opacity'?100:key==='width'?200:key==='fontSize'?14:8)}</output><input aria-label={'Bileşen '+label} type="range" min={min} max={max} value={selectedBlock[key]??(key==='opacity'?100:key==='width'?200:key==='fontSize'?14:8)} onChange={e=>modifyBlock({[key]:Number(e.target.value)})}/></label>)}
-              <label className="editor-slider-label"><span>Kenarlık kalınlığı</span><output>{selectedBlock.borderWidth??0}px</output><input aria-label="Bileşen kenarlık kalınlığı" type="range" min="0" max="8" value={selectedBlock.borderWidth??0} onChange={e=>modifyBlock({borderWidth:Number(e.target.value)})}/></label>
+              {([['fontSize','Yazı boyutu',10,36],['padding','Boşluk',0,48],['radius','Köşe',0,40],['width','Genişlik',40,650],['opacity','Saydamlık',0,100]] as const).map(([key,label,min,max])=>{
+                const value=selectedBlock[key]??(key==='opacity'?100:key==='width'?200:key==='fontSize'?14:8);
+                return <RangeField key={key} label={label} ariaLabel={'Bileşen '+label} value={value} min={min} max={max} onChange={value=>modifyBlock({[key]:value})}/>;
+              })}
+              <RangeField label="Kenarlık kalınlığı" ariaLabel="Bileşen kenarlık kalınlığı" value={selectedBlock.borderWidth??0} min={0} max={8} unit="px" onChange={value=>modifyBlock({borderWidth:value})}/>
               <label className="editor-color-field">Kenarlık rengi<input aria-label="Bileşen kenarlık rengi" type="color" value={selectedBlock.borderColor??'#d7deea'} onChange={e=>modifyBlock({borderColor:e.target.value})}/></label>
               <label className="editor-text-field">Yazı tipi<select aria-label="Bileşen yazı tipi" value={selectedBlock.fontFamily??'system'} onChange={e=>modifyBlock({fontFamily:e.target.value as DesignBlock['fontFamily']})}><option value="system">Sistem</option><option value="serif">Serif</option><option value="mono">Monospace</option></select></label>
               <label className="editor-text-field">Animasyon<select aria-label="Bileşen animasyonu" value={selectedBlock.animation??'none'} onChange={e=>modifyBlock({animation:e.target.value as DesignBlock['animation']})}><option value="none">Yok</option><option value="fade">Yumuşak giriş</option><option value="slide">Açılarak giriş</option></select></label>
               <label className="editor-text-field">Hizalama<select aria-label="Bileşen hizalama" value={selectedBlock.align??'left'} onChange={e=>modifyBlock({align:e.target.value as DesignBlock['align']})}><option value="left">Sol</option><option value="center">Orta</option><option value="right">Sağ</option></select></label>
             </div>
             <div className="editor-property-group"><div className="editor-property-title">Konum · sürükle-bırak</div>
-              {([['x','Yatay konum'],['y','Dikey konum']] as const).map(([key,label])=><label key={key} className="editor-slider-label"><span>{label}</span><output>{selectedBlock[key]??0} px</output><input aria-label={'Bileşen '+label} type="range" min="-300" max="300" value={selectedBlock[key]??0} onChange={e=>modifyBlock({[key]:Number(e.target.value)})}/></label>)}
+              {([['x','Yatay konum'],['y','Dikey konum']] as const).map(([key,label])=><RangeField key={key} label={label} ariaLabel={'Bileşen '+label} value={selectedBlock[key]??0} min={-300} max={300} unit=" px" onChange={value=>modifyBlock({[key]:value})}/>)}
               <button type="button" onClick={()=>modifyBlock({x:0,y:0})}>Konumu sıfırla</button>
             </div>
             <div className="editor-property-group"><div className="editor-property-title">Responsive görünürlük</div>
@@ -62,21 +69,20 @@ export default function DesignStudioInspector({design,selectedBlock,selectedZone
           {draggableZones.includes(selectedZone)&&<div className="editor-property-group">
             <div className="editor-property-title">Öğe konumu <span>↔</span></div>
             <p className="editor-position-hint">Önizleme ekranında seçili öğeyi sürükle. Konum değişiklikleri kayda ve geri alma geçmişine dahil edilir.</p>
-            <label className="editor-slider-label"><span>Yatay (X)</span><output>{zoneStyle.offsetX??0} px</output><input type="range" min={-movementLimit(selectedZone)} max={movementLimit(selectedZone)} aria-label={['runButton','corelButton','downloadButton'].includes(selectedZone)?'Seçili buton yatay konumu':'Seçili öğe yatay konumu'} value={zoneStyle.offsetX??0} onChange={e=>changeZoneStyle('offsetX',Number(e.target.value))}/></label>
-            <label className="editor-slider-label"><span>Dikey (Y)</span><output>{zoneStyle.offsetY??0} px</output><input type="range" min={-movementLimit(selectedZone)} max={movementLimit(selectedZone)} aria-label={['runButton','corelButton','downloadButton'].includes(selectedZone)?'Seçili buton dikey konumu':'Seçili öğe dikey konumu'} value={zoneStyle.offsetY??0} onChange={e=>changeZoneStyle('offsetY',Number(e.target.value))}/></label>
+            {([['offsetX','Yatay (X)','yatay'],['offsetY','Dikey (Y)','dikey']] as const).map(([key,label,axis])=><RangeField key={key} label={label} ariaLabel={['runButton','corelButton','downloadButton'].includes(selectedZone)?'Seçili buton '+axis+' konumu':'Seçili öğe '+axis+' konumu'} value={zoneStyle[key]??0} min={-movementLimit(selectedZone)} max={movementLimit(selectedZone)} unit=" px" onChange={value=>changeZoneStyle(key,value)}/>)}
             <button type="button" onClick={()=>apply({zoneStyles:{...design.zoneStyles,[selectedZone]:{...zoneStyle,offsetX:0,offsetY:0}}})}>Buton konumunu sıfırla</button>
           </div>}
           <div className="editor-property-group"><div className="editor-property-title">Boyut ve boşluk <span>▦</span></div>
-            <label className="editor-slider-label"><span>İç boşluk</span><output>{zoneStyle.spacing??design.spacing} px</output><input aria-label="Seçili öğe iç boşluk" type="range" min="0" max="48" value={zoneStyle.spacing??design.spacing} onChange={e=>changeZoneStyle('spacing',Number(e.target.value))}/></label>
-            <label className="editor-slider-label"><span>Köşe yuvarlaklığı</span><output>{zoneStyle.radius??design.radius} px</output><input aria-label="Seçili öğe köşe yarıçapı" type="range" min="0" max="32" value={zoneStyle.radius??design.radius} onChange={e=>changeZoneStyle('radius',Number(e.target.value))}/></label>
+            <RangeField label="İç boşluk" ariaLabel="Seçili öğe iç boşluk" value={zoneStyle.spacing??design.spacing} min={0} max={48} unit=" px" onChange={value=>changeZoneStyle('spacing',value)}/>
+            <RangeField label="Köşe yuvarlaklığı" ariaLabel="Seçili öğe köşe yarıçapı" value={zoneStyle.radius??design.radius} min={0} max={32} unit=" px" onChange={value=>changeZoneStyle('radius',value)}/>
           </div>
           <div className="editor-property-group"><div className="editor-property-title">Tipografi <span>𝘼</span></div>
             {['header','parts','canvas','material','runButton','corelButton','downloadButton'].includes(selectedZone)&&<label className="editor-text-field">Bölüm başlığı / metni<input type="text" aria-label="Seçili bölüm başlığı" maxLength={80} value={zoneStyle.text??''} placeholder={zoneNames[selectedZone]} onChange={e=>changeZoneStyle('text',e.target.value)}/></label>}
 
-            <label className="editor-slider-label"><span>Yazı boyutu</span><output>{zoneStyle.fontSize??design.fontSize} px</output><input aria-label="Seçili öğe yazı boyutu" type="range" min="11" max="24" value={zoneStyle.fontSize??design.fontSize} onChange={e=>changeZoneStyle('fontSize',Number(e.target.value))}/></label>
+            <RangeField label="Yazı boyutu" ariaLabel="Seçili öğe yazı boyutu" value={zoneStyle.fontSize??design.fontSize} min={11} max={24} unit=" px" onChange={value=>changeZoneStyle('fontSize',value)}/>
           </div>
           <div className="editor-property-group"><div className="editor-property-title">Efektler <span>◈</span></div>
-            <label className="editor-slider-label"><span>Gölge yoğunluğu</span><output>{zoneStyle.shadow??0}</output><input aria-label="Seçili öğe gölge" type="range" min="0" max="32" value={zoneStyle.shadow??0} onChange={e=>changeZoneStyle('shadow',Number(e.target.value))}/></label>
+            <RangeField label="Gölge yoğunluğu" ariaLabel="Seçili öğe gölge" value={zoneStyle.shadow??0} min={0} max={32} onChange={value=>changeZoneStyle('shadow',value)}/>
           </div>
           <div className="editor-property-group"><div className="editor-property-title">Genel tema</div>
             <label className="editor-color-field"><span>Sayfa arka planı</span><span className="editor-color-control"><input type="color" aria-label="Sayfa arka planı" value={design.background} onChange={e=>apply({background:e.target.value})}/><code>{design.background}</code></span></label>
