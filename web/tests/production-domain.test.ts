@@ -41,12 +41,12 @@ describe('domain production totals extraction', () => {
     });
   });
 
-  it('calculates roll material without duplicating expanded copies', () => {
-    const doc = { ...documentWith(), seriesCountMode: 'expanded' as const };
-    expect(domainTotals(doc, resultWith())).toEqual({
+  it('calculates sheet counts without duplicating expanded copies', () => {
+    const doc = { ...documentWith({ materialType: 'sheet' as const }), seriesCountMode: 'expanded' as const };
+    expect(domainTotals(doc, resultWith({ sheetCount: 2 }))).toEqual({
       piecesPerSeries: '1',
       totalPieces: '3',
-      material: { amount: '12.345', unit: 'mm' },
+      material: { amount: '2', unit: 'plaka' },
     });
   });
 

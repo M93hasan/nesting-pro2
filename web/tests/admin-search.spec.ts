@@ -11,7 +11,7 @@ const testUsers=[
 test.beforeEach(async({page})=>{
   await page.route('**/api/auth/admin-me',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(adminUser)}));
   await page.route('**/api/admin/users',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({users:testUsers,onlineCount:0})}));
-  await page.route('**/api/admin/settings',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({settings:{materialWidthMm:1400,clearanceMm:0,marginMm:0,rotation:'half',solverPreset:'standard'}})}));
+  await page.route('**/api/admin/settings',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({settings:{materialWidthMm:1400,clearanceMm:0,marginMm:0,rotation:'half',materialType:'roll',solverPreset:'standard'}})}));
 });
 
 test('global admin search finds settings and opens the matching form control',async({page})=>{
@@ -34,7 +34,7 @@ test('global admin search finds settings and opens the matching form control',as
 test('user settings searches accounts by name and email without losing the original selector',async({page})=>{
   await page.route('**/api/admin/users/20/settings',route=>route.fulfill({
     status:200,contentType:'application/json',
-    body:JSON.stringify({settings:{materialWidthMm:1400,clearanceMm:0,marginMm:0,rotation:'half',solverPreset:'standard'},custom:false})
+    body:JSON.stringify({settings:{materialWidthMm:1400,clearanceMm:0,marginMm:0,rotation:'half',materialType:'roll',solverPreset:'standard'},custom:false})
   }));
   await page.route('**/api/admin/users/20/support',route=>route.fulfill({
     status:200,contentType:'application/json',body:JSON.stringify({support:null})

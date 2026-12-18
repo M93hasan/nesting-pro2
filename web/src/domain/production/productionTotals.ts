@@ -10,7 +10,7 @@ import type { Document, Result } from '../../model';
 export function productionTotals(document: Document, result?: Result): {
   piecesPerSeries: string;
   totalPieces: string;
-  material?: { amount: string; unit: 'mm' };
+  material?: { amount: string; unit: 'plaka' | 'mm' };
 } {
   const raw = String(document.seriesMultiplier ?? 1);
   if (!/^[1-9][0-9]*$/.test(raw)) throw Error('Seri adedi 1 veya daha büyük bir tam sayı olmalıdır.');
@@ -24,9 +24,11 @@ export function productionTotals(document: Document, result?: Result): {
   const piecesPerSeries = expanded ? physicalPieces / series : physicalPieces;
   const totalPieces = expanded ? physicalPieces : physicalPieces * series;
   const materialMultiplier = expanded ? 1n : series;
-  let material: { amount: string; unit: 'mm' } | undefined;
+  let material: { amount: string; unit: 'plaka' | 'mm' } | undefined;
   if (result) {
-    if (Number.isFinite(result.usedLengthMm) && result.usedLengthMm >= 0) {
+    if (document.settings.materialType === 'sheet') {
+      material = { amount: (BigInt(result.sheetCount ?? 1) * materialMultiplier).toString(), unit: 'plaka' };
+    } else if (Number.isFinite(result.usedLengthMm) && result.usedLengthMm >= 0) {
       // Store the displayed roll estimate to 0.001 mm before repeating it.
       const totalThousandths = BigInt(Math.round(result.usedLengthMm * 1000)) * materialMultiplier;
       const whole = totalThousandths / 1000n;

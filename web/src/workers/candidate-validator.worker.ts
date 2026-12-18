@@ -1,4 +1,4 @@
-import {orientToStartCorner} from '../geometry/orientToStartCorner';
+import {packResultIntoSheets} from '../geometry/sheetPacking';
 import {validate} from '../geometry/validate';
 import type {Document,Result} from '../model';
 
@@ -13,7 +13,7 @@ self.onmessage=({data}:MessageEvent<Incoming>)=>{
   const identity={type:'validated-candidate' as const,runId:data.runId,documentRevision:data.documentRevision,sequence:data.sequence};
   try {
     if(!document)throw Error('Validator has not received the project.');
-    const packed=orientToStartCorner(document,data.result);
+    const packed=packResultIntoSheets(document,data.result);
     const checked=validate(document,packed);
     self.postMessage({...identity,result:{...packed,validation:{...checked,source:'local' as const}}});
   }catch(error){

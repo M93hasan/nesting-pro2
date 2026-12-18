@@ -3,7 +3,7 @@ import {it,expect} from 'vitest';
 import {importDXF} from '../src/import/dxf';
 import {area,bounds} from '../src/geometry/normalize';
 import {validate,worldParts} from '../src/geometry/validate';
-import {exportDXF} from '../src/export/dxf';
+import {exportDXF,SHEET_EXPORT_GAP_MM} from '../src/export/dxf';
 import {exportSVG} from '../src/export/svg';
 import {newPart,type Document,type Result} from '../src/model';
 
@@ -207,12 +207,12 @@ it('keeps native DXF cut entities through import, placement transform and export
     .toBeLessThanOrEqual(sourceSplines.reduce((sum,entity)=>sum+entity.controlPoints.length,0));
 });
 
-it('exports roll placements directly with no added frame or offsets',()=>{
-  const part={...newPart([[0,0],[100,0],[100,100],[0,100]],'Roll part'),quantity:2};
-  const doc:Document={name:'roll-export',parts:[part],settings:{materialWidthMm:1400,clearanceMm:0,timeLimitSeconds:30}};
+it('exports multiple plates side by side with 50 mm gaps and no extra plate geometry',()=>{
+  const part={...newPart([[0,0],[100,0],[100,100],[0,100]],'Plate part'),quantity:2};
+  const doc:Document={name:'multi-sheet',parts:[part],settings:{materialType:'sheet',materialWidthMm:1400,materialLengthMm:2000,clearanceMm:0,timeLimitSeconds:30}};
   const placements=[
-    {partId:part.id,copyIndex:0,xMm:20,yMm:30,angleDeg:0},
-    {partId:part.id,copyIndex:1,xMm:30,yMm:180,angleDeg:0}
+    {partId:part.id,copyIndex:0,xMm:20,yMm:30,angleDeg:0,sheetIndex:0},
+    {partId:part.id,copyIndex:1,xMm:20,yMm:30,angleDeg:0,sheetIndex:1}
   ];
   const world=worldParts(doc,{placements});
   const text=exportDXF(doc,world,placements,false);
@@ -221,8 +221,9 @@ it('exports roll placements directly with no added frame or offsets',()=>{
   const plates=parsed.entities.filter(entity=>entity.layer==='PLATES');
   expect(parts).toHaveLength(2);
   expect(plates).toHaveLength(0);
-  expect(parts[0].vertices?.[0]).toMatchObject({x:20,y:30});
-  expect(parts[1].vertices?.[0]).toMatchObject({x:30,y:180});
+  const pitch=1400+SHEET_EXPORT_GAP_MM;
+  expect(parts[0].vertices?.[0].x).toBeCloseTo(20);
+  expect(parts[1].vertices?.[0].x).toBeCloseTo(20+pitch);
 });
 
 it('bounds nested INSERT expansion before allocating large arrays',()=>{

@@ -11,6 +11,11 @@ it('round trips geometry, holes, provenance, settings and freshly checks the sav
   expect(review.replace).toBe(true);expect(review.document.parts).toEqual(p.parts);expect(review.document.settings).toEqual(p.settings);
   expect(review.result).toMatchObject({solverRevision:SOLVER_REVISION,seed:'42',elapsedSeconds:1.25,documentRevision:9,validation:{status:'passed',overlapAreaMm2:0,errors:[]}});
 });
+it('keeps the usable sheet length in saved projects',()=>{
+  const p=project();
+  const document={name:p.name,parts:p.parts,settings:{...p.settings,materialType:'sheet' as const,materialLengthMm:1000,sheetUsableLengthMm:600}};
+  expect(importProject(exportProject(document,p.revision)).document.settings).toMatchObject({materialType:'sheet',materialLengthMm:1000,sheetUsableLengthMm:600});
+});
 it('round trips independent explicit copy placements',()=>{
   const p=project(),part={...p.parts[0],quantity:2},placements=[
     {partId:part.id,copyIndex:0,xMm:30,yMm:20,angleDeg:0},
@@ -40,26 +45,6 @@ it.each(['geometry','revision','provenance'] as const)('discards a saved result 
   if(kind==='provenance')p.result!.seed='18446744073709551616';
   const review=importProject(JSON.stringify(p));
   expect(review.result).toBeUndefined();expect(review.document.parts).toHaveLength(1);expect(review.warnings[0]).toContain('discarded');
-});
-it('loads legacy material fields as roll without retaining discarded legacy fields',()=>{
-  const p=project();
-  const legacy={
-    ...p,
-    settings:{...p.settings,materialType:'sheet',materialLengthMm:500},
-    result:{
-      ...p.result!,
-      sheetCount:2,
-      placements:[{...p.result!.placements[0],sheetIndex:1}],
-      validation:{...p.result!.validation,lastSheetRemnantLengthMm:5,status:'passed',overlapAreaMm2:0,maxBoundaryViolationMm:0,errors:[]},
-    },
-  };
-  const review=importProject(JSON.stringify(legacy));
-  expect(review.document.settings).not.toHaveProperty('materialType');
-  expect(review.document.settings).not.toHaveProperty('materialLengthMm');
-  expect(review.result?.validation.status).toBe('passed');
-  expect(review.result).not.toHaveProperty('sheetCount');
-  expect(review.result?.placements[0]).not.toHaveProperty('sheetIndex');
-  expect(review.result?.validation).not.toHaveProperty('lastSheetRemnantLengthMm');
 });
 it('rejects unknown versions and malformed documents, and saves without a result',()=>{
   const p=project();expect(()=>importProject(JSON.stringify({...p,schemaVersion:2}))).toThrow('version 1');

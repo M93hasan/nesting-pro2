@@ -28,7 +28,7 @@ Cloudflare API
 
 ## Refactor invariants
 
-- No changes to Rust/WASM/Sparrow/Jagua solver implementation, source DXF geometry, part spacing, clipping, placement transforms or quantity rules.
+- No changes to Rust/WASM/Sparrow/Jagua solver implementation, source DXF geometry, sheet-pitch spacing, clipping, placement transforms or quantity rules.
 - The same solver, preview and validator Workers process the same message envelopes, ordered initialization and run ID/document-revision guards.
 - The 30-second initialization watchdog, hard wall-clock budget, 12-second final validation timeout and 100ms polling interval remain unchanged.
 - React is a subscriber to an external Worker session; Worker state is owned by infrastructure. Original useSolver named exports are preserved.
@@ -49,7 +49,7 @@ npm run build
 npm run test:e2e
 ```
 
-Review browser/CAD acceptance on desktop, tablet and 390px. Validate actual nesting with holes, rotations, reflection rejection, roll-length validation, live preview, stop, timeout, restoring a saved project, and exported DXF dimensions/source arcs/splines. Review account/password flows, admin settings, credit charge-once and cloud D1 recovery without live data mutation.
+Review browser/CAD acceptance on desktop, tablet and 390px. Validate actual nesting with holes, rotations, reflection rejection, multiple sheets, live preview, stop, timeout, restoring a saved project, exported DXF dimensions/source arcs/splines and the 50mm multi-sheet export gap. Review account/password flows, admin settings, credit charge-once and cloud D1 recovery without live data mutation.
 
 ## Scope/limitations
 

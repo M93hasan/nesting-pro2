@@ -73,7 +73,12 @@ export function validate(doc: Document, result: Result, serialized?: WorldPart[]
   try {
     doc=normalizeDocument(doc);
     if(!Number.isFinite(result.usedLengthMm) || result.usedLengthMm<=0) throw Error('Used length must be finite and positive.');
-    if(result.usedLengthMm>LIMITS.extent) throw Error('Used length must be at most 100,000 mm.');
+    if(doc.settings.materialType==='sheet'){
+      const sheetCount=result.sheetCount??1,total=doc.parts.reduce((n,p)=>n+p.quantity,0);
+      if(!Number.isInteger(sheetCount)||sheetCount<1||sheetCount>Math.max(1,total))throw Error('Invalid sheet count.');
+      const expected=(doc.settings.materialLengthMm??0)*sheetCount;
+      if(!Number.isFinite(expected)||Math.abs(result.usedLengthMm-expected)>RESULT_LINEAR_TOLERANCE_MM)throw Error('Sheet result length does not match its sheet count.');
+    }else if(result.usedLengthMm>LIMITS.extent) throw Error('Used length must be at most 100,000 mm.');
     if(!Array.isArray(result.placements) || result.placements.length!==doc.parts.reduce((n,p)=>n+p.quantity,0)) throw Error('Layout does not contain exactly the demanded copies.');
     const parts=new Map(doc.parts.map(p=>[p.id,p]));
     const originals=new Map((doc.placements??[]).map(copy=>[`${copy.partId}:${copy.copyIndex}`,copy] as const));
@@ -81,8 +86,13 @@ export function validate(doc: Document, result: Result, serialized?: WorldPart[]
     for(const p of result.placements) {
       const part=parts.get(p.partId);
       if(!part || !Number.isInteger(p.copyIndex) || p.copyIndex<0 || p.copyIndex>=part.quantity) throw Error('Unknown part or copy index.');
-      if(Object.keys(p).some(k=>!['partId','copyIndex','xMm','yMm','angleDeg','mirrorX','mirrorY','orientationLocked'].includes(k))) throw Error('Placement contains an unsupported transform.');
+      if(Object.keys(p).some(k=>!['partId','copyIndex','xMm','yMm','angleDeg','mirrorX','mirrorY','orientationLocked','sheetIndex'].includes(k))) throw Error('Placement contains an unsupported transform.');
       if(![p.xMm,p.yMm,p.angleDeg].every(Number.isFinite)||(p.mirrorX!==undefined&&typeof p.mirrorX!=='boolean')||(p.mirrorY!==undefined&&typeof p.mirrorY!=='boolean')||(p.orientationLocked!==undefined&&typeof p.orientationLocked!=='boolean')) throw Error('Placement contains an invalid transform.');
+      if(doc.settings.materialType==='sheet') {
+        const sheetCount=result.sheetCount??1;
+        const sheetIndex=p.sheetIndex??0;
+        if(!Number.isInteger(sheetIndex)||sheetIndex<0||sheetIndex>=sheetCount) throw Error('Invalid sheet index.');
+      }
       const key=JSON.stringify([p.partId,p.copyIndex]);
       if(seen.has(key)) throw Error('Duplicate part copy.');
       seen.add(key);
@@ -107,13 +117,23 @@ export function validate(doc: Document, result: Result, serialized?: WorldPart[]
       }
       normalizePart({...original,outer:p.outer,holes:p.holes});
       const b=bounds(collision[i]);
-      const boundaryLength=result.usedLengthMm;
+      const boundaryLength=doc.settings.materialType==='sheet'?doc.settings.materialLengthMm:result.usedLengthMm;
+      if(!boundaryLength)throw Error('Sheet length is required.');
       v.maxBoundaryViolationMm=Math.max(v.maxBoundaryViolationMm,-b[0],-b[1],b[2]-doc.settings.materialWidthMm,b[3]-boundaryLength);
+      // A remnant restricts placement to the usable part of the plate, anchored
+      // at the selected start corner. The rest of the physical plate stays empty.
+      if(doc.settings.materialType==='sheet'&&doc.settings.sheetUsableLengthMm!==undefined){
+        const capacity=Math.min(boundaryLength,doc.settings.sheetUsableLengthMm);
+        const fromTop=doc.settings.startCorner==='right-top';
+        v.maxBoundaryViolationMm=Math.max(v.maxBoundaryViolationMm,
+          (fromTop?boundaryLength-capacity:0)-b[1],b[3]-(fromTop?boundaryLength:capacity));
+      }
       return b;
     });
     if(v.maxBoundaryViolationMm>RESULT_LINEAR_TOLERANCE_MM) v.errors.push(`Material boundary exceeded by ${v.maxBoundaryViolationMm} mm.`);
     let operations=0;
     for(let i=0;i<world.length;i++) for(let j=0;j<i;j++) {
+      if(doc.settings.materialType==='sheet' && (result.placements[i].sheetIndex??0)!==(result.placements[j].sheetIndex??0))continue;
       const a=boxes[i],b=boxes[j];
       const boxDistance=Math.hypot(Math.max(0,a[0]-b[2],b[0]-a[2]),Math.max(0,a[1]-b[3],b[1]-a[3]));
       if(boxDistance===0) {
@@ -133,6 +153,21 @@ export function validate(doc: Document, result: Result, serialized?: WorldPart[]
     }
     if(v.minClearanceMm!==null && v.minClearanceMm+RESULT_LINEAR_TOLERANCE_MM<doc.settings.clearanceMm) v.errors.push(`Minimum clearance is ${v.minClearanceMm} mm; requested ${doc.settings.clearanceMm} mm.`);
     v.status=v.errors.length?'failed':'passed';
+    if(v.status==='passed'&&doc.settings.materialType==='sheet'){
+      const length=doc.settings.materialLengthMm!;
+      const capacity=Math.min(length,doc.settings.sheetUsableLengthMm??length);
+      const lastSheet=(result.sheetCount??1)-1;
+      const fromTop=doc.settings.startCorner==='right-top';
+      let remnant:number|undefined;
+      // Full-width strip at the edge opposite the starting corner, limited to
+      // the usable (remnant) region rather than the whole physical plate.
+      for(const [index,box] of boxes.entries()){
+        if((result.placements[index].sheetIndex??0)!==lastSheet)continue;
+        const freeLength=fromTop?box[1]-(length-capacity):capacity-box[3];
+        remnant=Math.min(remnant??capacity,freeLength);
+      }
+      if(remnant!==undefined)v.lastSheetRemnantLengthMm=Math.max(0,remnant);
+    }
   } catch(error) { v.errors.push(error instanceof Error?error.message:String(error)); }
   return v;
 }
