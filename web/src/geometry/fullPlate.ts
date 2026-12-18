@@ -4,8 +4,9 @@ import {collisionRing,netArea} from './validate';
 import {sheetCapacityMm} from './sheetPacking';
 
 /** Conservative, bounded sheet capacity for a selected part without deleting any others. */
-export function safeFullPlateQuantity(document:Document,selected:Part):number {
+export function safeFullPlateQuantity(document:Document,selected:Part,plateCount=1):number {
   if(document.settings.materialType!=='sheet')throw Error('Tam plaka için malzeme tipini Plaka seçin.');
+  if(!Number.isInteger(plateCount)||plateCount<1||plateCount>LIMITS.copies)throw Error('Plaka sayısı pozitif bir tam sayı olmalıdır.');
   const length=document.settings.materialLengthMm,width=document.settings.materialWidthMm;
   const gap=document.settings.clearanceMm;
   if(!length||!Number.isFinite(length)||length<=0||!Number.isFinite(width)||width<=0||!Number.isFinite(gap)||gap<0)
@@ -23,7 +24,7 @@ export function safeFullPlateQuantity(document:Document,selected:Part):number {
   const vertexBudget=Math.floor((LIMITS.verticesTotal-otherVertices)/chosenVertices);
   if(copyBudget<=0||vertexBudget<=0)throw Error('Yeni kopyalar için proje sınırı dolu.');
   const usedOtherArea=other.reduce((sum,part)=>sum+netArea(part)*part.quantity,0);
-  const areaBudget=Math.floor(Math.max(0,usableWidth*usableLength-usedOtherArea)/area);
+  const areaBudget=Math.floor(Math.max(0,usableWidth*usableLength*plateCount-usedOtherArea)/area);
   // A box grid is conservative: its slots never overlap even for concave DXF
   // contours. Allowed orientations are considered, but user-locked angles win.
   const locked=document.placements?.find(copy=>copy.partId===selected.id&&copy.orientationLocked);
@@ -37,7 +38,7 @@ export function safeFullPlateQuantity(document:Document,selected:Part):number {
     if(!(w>0&&h>0))return 0;
     const across=Math.floor((usableWidth+gap+1e-7)/(w+gap));
     const down=Math.floor((usableLength+gap+1e-7)/(h+gap));
-    return Math.max(0,across*down);
+    return Math.max(0,across*down*plateCount);
   });
   const conservative=Math.min(copyBudget,vertexBudget,areaBudget,Math.max(0,...possible));
   if(!conservative||conservative<selected.quantity)

@@ -97,6 +97,10 @@ test('full plate does not delete another type and caps generated copies conserva
   // 20x10 box with 1mm spacing in a 98x98 usable sheet.
   expect(capacity).toBeGreaterThan(1);
   expect(capacity).toBeLessThanOrEqual(500-other.quantity);
+  const twoPlates=safeFullPlateQuantity(sheet,sheet.parts[0],2);
+  expect(twoPlates).toBeGreaterThan(capacity);
+  expect(twoPlates).toBeLessThanOrEqual(2*capacity);
+  expect(()=>safeFullPlateQuantity(sheet,sheet.parts[0],0)).toThrow();
   expect(sheet.parts[1].quantity).toBe(2);
   const target={...sheet,parts:sheet.parts.map(part=>part.id==='sole'?{...part,quantity:capacity}:part)};
   expect(target.parts.find(part=>part.id==='other')?.quantity).toBe(2);
