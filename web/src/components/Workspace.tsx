@@ -21,8 +21,8 @@ import { colors } from '../colors';
 export { colors } from '../colors';
 
 export default function Workspace({ document: doc, result, live, selected, selectedCopies, onSelect, onSelectCopies, onMove, onTransform,
-  disabled, optimizing, polygon, onDraw, fitRequest, unit: displayUnit = 'mm', materialWidthFocused = false }: {
-  optimizing: boolean; materialWidthFocused?: boolean; unit?: DisplayUnit; fitRequest: number; document: Document; result?: Result;
+  disabled, optimizing, polygon, onDraw, fitRequest, unit: displayUnit = 'mm' }: {
+  optimizing: boolean; unit?: DisplayUnit; fitRequest: number; document: Document; result?: Result;
   live?: LiveGeometry & { sequence: number }; selected: string[]; selectedCopies: CopyRef[];
   onSelect: (copy?: CopyRef, toggle?: boolean) => void;
   onSelectCopies: (copies: CopyRef[]) => void;
@@ -48,9 +48,7 @@ export default function Workspace({ document: doc, result, live, selected, selec
   const selection = useMemo(()=>selectionBounds(doc, selected, selectedCopies),[doc,selected,selectedCopies]), unit = Math.max(camera.w / size.width, camera.h / size.height);
   const coordinates = coordinateGrid(camera, size.width, size.height, unitScale(displayUnit));
   const validMaterialWidth = Number.isFinite(doc.settings.materialWidthMm) && doc.settings.materialWidthMm > 0;
-  const materialType = doc.settings.materialType??'roll';
-  const showGenişlik = validMaterialWidth && (materialType==='roll' || materialWidthFocused);
-  const showSheetFrame = materialType==='sheet' && validMaterialWidth && Number.isFinite(doc.settings.materialLengthMm) && (doc.settings.materialLengthMm??0)>0;
+  const showGenişlik = validMaterialWidth;
   const preview = displayedDrag?.transform?.edit, hit = (size.width < 700 ? 22 : 11) * unit;
 
   useEffect(() => {
@@ -68,13 +66,12 @@ export default function Workspace({ document: doc, result, live, selected, selec
     const parts = new Map(doc.parts.map((part, index) => [part.id, {part, index}]));
     return placements.slice().reverse().map(placement => {
       const {part, index} = parts.get(placement.partId)!;
-      const sheetOffset=doc.settings.materialType==='sheet'?(placement.sheetIndex??0)*((doc.settings.materialLengthMm??0)+20):0;
       return {...placement, index, path:partPaths[index], outer:part.outer,
         detailPaths:(part.source.dxfDetails??[]).map(detail=>pathData([detail.ring])),
         markPaths:(part.source.dxfAux??[]).filter(mark=>mark.kind==='path').map(mark=>`M${mark.points.map(point=>point.join(',')).join('L')}`),
-        box:bounds(part.outer) as [number,number,number,number], position:[placement.xMm,placement.yMm] as Point, sheetOffset};
+        box:bounds(part.outer) as [number,number,number,number], position:[placement.xMm,placement.yMm] as Point};
     });
-  }, [placements, doc.parts, partPaths, doc.settings.materialType, doc.settings.materialLengthMm]);
+  }, [placements, doc.parts, partPaths]);
 
   function fit() {
     const all: Point[] = [];
@@ -82,16 +79,12 @@ export default function Workspace({ document: doc, result, live, selected, selec
       const radians = drawing.angleDeg * Math.PI / 180, c = Math.cos(radians), s = Math.sin(radians), mx=drawing.mirrorX?-1:1, my=drawing.mirrorY?-1:1;
       for (const point of drawing.outer) {
         const x=point[0]*mx,y=point[1]*my;
-        all.push([drawing.position[0] + x * c - y * s, -drawing.position[1] - drawing.sheetOffset - (x * s + y * c)]);
+        all.push([drawing.position[0] + x * c - y * s, -drawing.position[1] - (x * s + y * c)]);
       }
     }
     if (world) {
-      const materialLength=doc.settings.materialType==='sheet'&&doc.settings.materialLengthMm
-        ? (result!.sheetCount??1)*doc.settings.materialLengthMm+Math.max(0,(result!.sheetCount??1)-1)*20
-        : result!.usedLengthMm;
+      const materialLength=result!.usedLengthMm;
       all.push([0,0],[doc.settings.materialWidthMm,-materialLength]);
-    } else if(showSheetFrame) {
-      all.push([0,0],[doc.settings.materialWidthMm,-doc.settings.materialLengthMm!]);
     } else if(validMaterialWidth) {
       all.push([0,0],[doc.settings.materialWidthMm,0]);
     }
@@ -101,17 +94,15 @@ export default function Workspace({ document: doc, result, live, selected, selec
   }
   // Manual moves and candidate updates preserve the camera. Sığdır is explicit,
   // and a project switch increments fitRequest even when it has the same part count.
-  useEffect(fit, [doc.parts.length, fitRequest, doc.settings.materialType, doc.settings.materialWidthMm, doc.settings.materialLengthMm]);
+  useEffect(fit, [doc.parts.length, fitRequest, doc.settings.materialWidthMm]);
   // Align once at solve start / first layout, and after viewport resizing.
   // Results are displayed as a vertical strip: material width on X, used length on Y.
   useEffect(() => {
     if (!optimizing || !world || !size.width || !size.height) return;
-    const materialLength=doc.settings.materialType==='sheet'&&doc.settings.materialLengthMm
-      ? (result?.sheetCount??1)*doc.settings.materialLengthMm+Math.max(0,(result?.sheetCount??1)-1)*20
-      : result?.usedLengthMm??0;
+    const materialLength=result?.usedLengthMm??0;
     const pad = Math.max(doc.settings.materialWidthMm, materialLength) * .07 + 2;
     setCamera({x:-pad,y:-materialLength-pad,w:doc.settings.materialWidthMm+2*pad,h:materialLength+2*pad});
-  }, [optimizing, world, size.width, size.height, materialType, materialType==='sheet'?result?.sheetCount:undefined, doc.settings.materialLengthMm]);
+  }, [optimizing, world, size.width, size.height]);
 
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
@@ -150,7 +141,7 @@ export default function Workspace({ document: doc, result, live, selected, selec
       `light-dark(#64748b, color-mix(in srgb, ${colors[index % colors.length]} 60%, white))`;
     const strokeWidth = outlines ? (active ? 1.5 : 1) : (active ? 3 : 2);
     const opacity = selected.length && !active ? .5 : 1;
-    const transform = `translate(${position[0]} ${-position[1]-drawing.sheetOffset}) rotate(${-drawing.angleDeg}) scale(${drawing.mirrorX?-1:1} ${drawing.mirrorY?1:-1})`;
+    const transform = `translate(${position[0]} ${-position[1]}) rotate(${-drawing.angleDeg}) scale(${drawing.mirrorX?-1:1} ${drawing.mirrorY?1:-1})`;
     return <g key={key} data-preparation-copy={!world ? drawing.copyIndex : undefined} data-placement-key={key} opacity={opacity}
       transform={preview?.kind==='scale' && selected.includes(drawing.partId)
         ? screenTransform(active ? preview : {...preview,pivot:position}) : active ? screenTransform(preview) : undefined}>
@@ -263,15 +254,7 @@ export default function Workspace({ document: doc, result, live, selected, selec
       }}
       onPointerCancel={event => { touches.current.delete(event.pointerId); if (!touches.current.size) pinch.current = undefined; touchDraw.current = undefined; setDrag(undefined); setMarquee(undefined); }}
       onLostPointerCapture={event => { touches.current.delete(event.pointerId); if (!touches.current.size) pinch.current = undefined; touchDraw.current = undefined; setDrag(undefined); setMarquee(undefined); }}>
-      {!world && showSheetFrame && <g className="material-frame" data-material-frame="sheet" pointerEvents="none">
-        <rect x="0" y={-doc.settings.materialLengthMm!} width={doc.settings.materialWidthMm} height={doc.settings.materialLengthMm!} vectorEffect="non-scaling-stroke" />
-        <text x={Math.max(2,3*unit)} y={-Math.max(2,3*unit)} fontSize={Math.max(11*unit,camera.w/75)}>
-          {displayLength(doc.settings.materialWidthMm, displayUnit)} {displayUnit} × {displayLength(doc.settings.materialLengthMm!, displayUnit)} {displayUnit}
-        </text>
-      </g>}
-      {world && (doc.settings.materialType==='sheet'&&doc.settings.materialLengthMm
-        ? Array.from({length:result!.sheetCount??1},(_,sheet)=><g key={sheet} transform={`translate(0 ${-sheet*(doc.settings.materialLengthMm!+20)})`}><rect x="0" y={-doc.settings.materialLengthMm!} width={doc.settings.materialWidthMm} height={doc.settings.materialLengthMm!} fill={outlines ? 'none' : 'var(--material-fill)'} stroke="var(--secondary)" vectorEffect="non-scaling-stroke" /><text x="2" y={-2} fontSize={camera.w/70} fill="var(--muted)">Plaka {sheet+1} · {displayLength(doc.settings.materialWidthMm, displayUnit)} × {displayLength(doc.settings.materialLengthMm!, displayUnit)} {displayUnit}</text></g>)
-        : <><rect x="0" y={-result!.usedLengthMm} width={doc.settings.materialWidthMm} height={result!.usedLengthMm} fill={outlines ? 'none' : 'var(--material-fill)'} stroke="var(--secondary)" vectorEffect="non-scaling-stroke" /><text x="0" y={-result!.usedLengthMm - 2} fontSize={camera.w / 70} fill="var(--muted)">Rulo {displayLength(doc.settings.materialWidthMm, displayUnit)} {displayUnit} · kullanılan {(result!.usedLengthMm / unitScale(displayUnit)).toFixed(2)} {displayUnit}</text></>)}
+      {world && <><rect x="0" y={-result!.usedLengthMm} width={doc.settings.materialWidthMm} height={result!.usedLengthMm} fill={outlines ? 'none' : 'var(--material-fill)'} stroke="var(--secondary)" vectorEffect="non-scaling-stroke" /><text x="0" y={-result!.usedLengthMm - 2} fontSize={camera.w / 70} fill="var(--muted)">Rulo {displayLength(doc.settings.materialWidthMm, displayUnit)} {displayUnit} · kullanılan {(result!.usedLengthMm / unitScale(displayUnit)).toFixed(2)} {displayUnit}</text></>}
       {showGenişlik && <g className="material-width-band" data-material-width-band={doc.settings.materialWidthMm} pointerEvents="none" aria-hidden="true"><rect x="0" y={coordinates.top} width={doc.settings.materialWidthMm} height={size.height * unit} /><path d={`M0,${coordinates.top}v${size.height * unit}M${doc.settings.materialWidthMm},${coordinates.top}v${size.height * unit}`} vectorEffect="non-scaling-stroke" /></g>}
       <g className="coordinate-grid" aria-hidden="true" pointerEvents="none" data-grid-step={coordinates.major}>{(['minor', 'major', 'origin'] as const).map(kind => <path key={kind} className={kind} fill="none" vectorEffect="non-scaling-stroke" d={[...coordinates.x.filter(t => (t.value === 0 ? 'origin' : t.major ? 'major' : 'minor') === kind).map(t => `M${t.mm},${coordinates.top}v${size.height * unit}`), ...coordinates.y.filter(t => (t.value === 0 ? 'origin' : t.major ? 'major' : 'minor') === kind).map(t => `M${coordinates.left},${-t.mm}h${size.width * unit}`)].join(' ')} />)}</g>
       {/* Outside-material background must never cover an imported DXF or other shape. */}
@@ -286,11 +269,7 @@ export default function Workspace({ document: doc, result, live, selected, selec
       {world && live && <g transform="scale(1 -1)" pointerEvents="none" aria-label="Çakışan alanlar">{live.overlaps.map((rings, index) => <path key={index} data-overlap="true" d={pathData(rings)} fillRule="evenodd" fill={outlines ? 'none' : '#e34e4e'} stroke="#c72b36" strokeWidth={outlines ? 2 : 1} vectorEffect="non-scaling-stroke" />)}</g>}
       {polygon && <g transform="scale(1 -1)"><polyline points={polygon.map(p => p.join(',')).join(' ')} fill="none" stroke="#176b58" strokeWidth="2" vectorEffect="non-scaling-stroke" />{polygon.map((p, index) => <circle key={index} cx={p[0]} cy={p[1]} r={camera.w / 250} fill="#176b58" />)}</g>}
     </svg>
-    {validMaterialWidth && <div className="material-size-badge" aria-label="Malzeme ölçüsü">
-      {materialType==='sheet'&&showSheetFrame
-        ? `Plaka · ${displayLength(doc.settings.materialWidthMm,displayUnit)} × ${displayLength(doc.settings.materialLengthMm!,displayUnit)} ${displayUnit}`
-        : `Rulo · genişlik ${displayLength(doc.settings.materialWidthMm,displayUnit)} ${displayUnit}`}
-    </div>}
+    {validMaterialWidth && <div className="material-size-badge" aria-label="Malzeme ölçüsü">Rulo · genişlik {displayLength(doc.settings.materialWidthMm,displayUnit)} {displayUnit}</div>}
     <svg className="coordinate-rulers" viewBox={`0 0 ${size.width} ${size.height}`} preserveAspectRatio="none" aria-label={`Koordinat cetvelleri, ${displayUnit}`} role="img"><rect x="0" y="0" width={size.width} height="20" /><rect x="0" y="0" width="20" height={size.height} /><path fill="none" d={[...coordinates.x.map(t => { const x = (t.mm - coordinates.left) / unit; return x < 22 ? '' : `M${x},${t.major ? 14 : 17}V20`; }), ...coordinates.y.map(t => { const y = (-t.mm - coordinates.top) / unit; return y < 22 ? '' : `M${t.major ? 14 : 17},${y}H20`; })].join(' ')} />{coordinates.x.filter(t => t.major).map(t => { const x = (t.mm - coordinates.left) / unit; return x < 22 ? null : <text key={t.value} x={x + 3} y="10" data-axis="x" data-value={t.value}>{t.value}</text>; })}{coordinates.y.filter(t => t.major).map(t => { const y = (-t.mm - coordinates.top) / unit; return y < 22 ? null : <text key={t.value} transform={`translate(10 ${y - 3}) rotate(-90)`} data-axis="y" data-value={t.value}>{t.value}</text>; })}<rect width="20" height="20" /><text x="10" y="12" textAnchor="middle">{displayUnit}</text></svg>
     <p className="canvas-hint">{disabled ? (live ? 'Canlı arama · çakışan alanlar kırmızı gösterilir.' : result ? 'Geometri doğrulandı.' : 'Arama hazırlanıyor…') : polygon ? 'Köşelere tıklayın · Bitirmek için Enter · İptal için Escape' : result ? 'Geometri doğrulandı. Düzenlemek için bir kopya seçin.' : 'Düzenlemek için bir kopya seçin. Yerleştirmek için sürükleyin.'} {!disabled&&<span className="preparation-shortcuts"><kbd>R</kbd> sonraki dönüş · <kbd>+</kbd>/<kbd>−</kbd> kopya</span>} <span>{!disabled&&'Seçime eklemek için ⌘/Ctrl-tıkla veya sürükle · '}arka planı sürükleyerek kaydır · tekerlek veya sıkıştırma ile yakınlaştır</span></p>
   </div>;

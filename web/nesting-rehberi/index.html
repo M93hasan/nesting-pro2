@@ -31,29 +31,29 @@
     <p>Önce DXF, SVG veya PLT dosyanızı inceleyin. Dosyadaki ölçülerin milimetre cinsinden beklediğiniz boyutta olduğundan emin olun. İç ve dış konturlar, delikler, açık çizgiler ve tekrarlanan kenarlar yerleşim kalitesini etkileyebilir. Çizimi bir CAD uygulamasında kontrol etmek özellikle karmaşık parçalar için faydalıdır.</p>
     <p>Serula'da dosyayı içe aktarırken ölçek ve kontur yorumunu önizleyin. İçe aktarma uyarıları varsa üretime geçmeden önce giderin.</p>
   </section>
-  <section><h2>2. Malzeme tipini ve ölçülerini belirleyin</h2>
-    <p>Rulo malzemede genişlik sabittir ve toplam kullanılan uzunluk önem taşır. Plaka malzemede ise hem en hem boy sınırlıdır; birden fazla plaka gerekebilir. Gerçek malzeme ölçülerini, gerekli kenar paylarını ve parçalar arasındaki güvenlik boşluğunu üretim iş emrine göre girin.</p>
+  <section><h2>2. Malzeme genişliğini belirleyin</h2>
+    <p>Rulo malzemede genişlik sabittir ve toplam kullanılan uzunluk önem taşır. Gerçek malzeme genişliğini, gerekli kenar paylarını ve parçalar arasındaki güvenlik boşluğunu üretim iş emrine göre girin.</p>
     <p>Kesim kerfi, bağlama payı, lif yönü ve makineye özgü sınırlamalar otomatik nesting tarafından kendiliğinden belirlenmiş kabul edilmemelidir.</p>
   </section>
   <section><h2>3. Adet ve yönlendirme kurallarını ayarlayın</h2>
     <p>Her parçanın kaç kopya üretileceğini belirtin. Malzeme yönünün önemli olduğu işlerde yalnızca izin verilen döndürme açılarını kullanın. Bir parçanın aynalanması her zaman üretim için uygun değildir; sağ/sol parça veya kaplama yönü gibi kısıtları ayrıca inceleyin.</p>
   </section>
   <section><h2>4. Yerleşimi başlatın ve sonucu değerlendirin</h2>
-    <p>Otomatik nesting farklı yerleşim adaylarını değerlendirebilir. Sonuçları yalnızca kullanılan uzunluğa göre değil, parça adedine, geçerli malzeme sınırlarına, iç konturlara ve gerekliyse plaka sayısına göre de karşılaştırın. Önizleme, üretim doğrulamasının yerine geçmez.</p>
+    <p>Otomatik nesting farklı yerleşim adaylarını değerlendirebilir. Sonuçları yalnızca kullanılan uzunluğa göre değil, parça adedine, geçerli malzeme sınırlarına ve iç konturlara göre de karşılaştırın. Önizleme, üretim doğrulamasının yerine geçmez.</p>
     <p><a href="/dxf-nesting/">DXF nesting hakkında ayrıntılar</a>, <a href="/lazer-kesim-nesting/">lazer kesim yerleşimi</a> ve <a href="/cnc-nesting/">CNC yerleşimi</a> sayfaları iş türüne göre yardımcı bilgiler içerir.</p>
   </section>
   <section><h2>5. DXF çıktısını üretim yazılımında kontrol edin</h2>
-    <p>Yerleşimden sonra DXF dosyasını hazırlayın. Dosyayı gerçek kesim veya CAM yazılımınızda yeniden açarak konturların kapalı olduğundan, deliklerin bulunduğundan, ölçülerin değişmediğinden ve plakaların doğru konumlandığından emin olun. Serula bir yerleşim ve DXF hazırlama aracıdır; makinenizin takım yolu, kerf telafisi, iş güvenliği veya malzeme tutma ayarlarını otomatik olarak doğruladığı anlamına gelmez.</p>
+    <p>Yerleşimden sonra DXF dosyasını hazırlayın. Dosyayı gerçek kesim veya CAM yazılımınızda yeniden açarak konturların kapalı olduğundan, deliklerin bulunduğundan, ölçülerin değişmediğinden ve parçaların malzeme üzerinde doğru konumlandığından emin olun. Serula bir yerleşim ve DXF hazırlama aracıdır; makinenizin takım yolu, kerf telafisi, iş güvenliği veya malzeme tutma ayarlarını otomatik olarak doğruladığı anlamına gelmez.</p>
   </section>
   <section><h2>Sık sorulan sorular</h2>
-    <h3>Nesting nedir?</h3><p>Nesting, kesilecek iki boyutlu parçaların bir rulo veya levha üzerine belirli ölçü ve aralık kurallarına göre yerleştirilmesidir.</p>
-    <h3>DXF nesting için hangi bilgileri hazırlamalıyım?</h3><p>Çizim dosyası, parça adetleri, malzeme eni ve gerekiyorsa boyu, izin verilen döndürmeler, kenar payı ve parça aralığı temel girdilerdir.</p>
+    <h3>Nesting nedir?</h3><p>Nesting, kesilecek iki boyutlu parçaların bir rulo malzeme üzerine belirli ölçü ve aralık kurallarına göre yerleştirilmesidir.</p>
+    <h3>DXF nesting için hangi bilgileri hazırlamalıyım?</h3><p>Çizim dosyası, parça adetleri, malzeme genişliği, izin verilen döndürmeler, kenar payı ve parça aralığı temel girdilerdir.</p>
     <h3>Otomatik nesting malzeme tasarrufunu garanti eder mi?</h3><p>Hayır. Yerleşim kalitesi geometriye, kısıtlara, algoritmanın süresine ve sonuçların doğrulanmasına bağlıdır. Farklı ayarlar farklı çözümler üretebilir.</p>
     <h3>Serula kesim makinesini doğrudan çalıştırır mı?</h3><p>Hayır. Serula'nın temel görevi 2B yerleşimi hazırlamak ve DXF üretim verisini sunmaktır. Makineye özel takım yolları veya komutlar ilgili üretim yazılımında hazırlanır.</p>
   </section>
   <section>
     <h2>İlgili konular</h2>
-    <div class="cards"><div class="card"><h2><a href="/dxf-nesting/">DXF nesting</a></h2><p>Parça konturları ve yerleşim iş akışı.</p></div><div class="card"><h2><a href="/lazer-kesim-nesting/">Lazer kesim nesting</a></h2><p>Plaka ölçüleri, boşluklar ve DXF kontrolleri.</p></div><div class="card"><h2><a href="/cnc-nesting/">CNC nesting</a></h2><p>CNC kesime yönelik geometrik yerleşim hazırlığı.</p></div></div>
+    <div class="cards"><div class="card"><h2><a href="/dxf-nesting/">DXF nesting</a></h2><p>Parça konturları ve yerleşim iş akışı.</p></div><div class="card"><h2><a href="/lazer-kesim-nesting/">Lazer kesim nesting</a></h2><p>Malzeme genişliği, boşluklar ve DXF kontrolleri.</p></div><div class="card"><h2><a href="/cnc-nesting/">CNC nesting</a></h2><p>CNC kesime yönelik geometrik yerleşim hazırlığı.</p></div></div>
     <a class="button" href="/">Nesting editörünü aç</a>
   </section>
 </main>

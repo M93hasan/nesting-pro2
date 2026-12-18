@@ -1,10 +1,10 @@
 export type AdminHistoryRow={id:number;userId:number;email:string;name:string;projectName:string;sourceFileName:string;usedCredit:number;createdAt:string};
-export type AdminInputSettings={materialWidthMm:number;clearanceMm:number;marginMm:number;rotation:string;materialType:string;solverPreset:string};
+export type AdminInputSettings={materialWidthMm:number;clearanceMm:number;marginMm:number;rotation:string;solverPreset:string};
 export function validAdminSettings(s:AdminInputSettings):boolean{
   return Number.isFinite(s.materialWidthMm)&&s.materialWidthMm>0&&s.materialWidthMm<=100000
     &&Number.isFinite(s.clearanceMm)&&s.clearanceMm>=0&&s.clearanceMm<=10000
     &&Number.isFinite(s.marginMm)&&s.marginMm>=0&&s.marginMm<=10000
-    &&['fixed','half','free'].includes(s.rotation)&&['roll','sheet'].includes(s.materialType)&&['standard','fast'].includes(s.solverPreset);
+    &&['fixed','half','free'].includes(s.rotation)&&['standard','fast'].includes(s.solverPreset);
 }
 export function parseCredits(value:string):number|null{
   const trimmed=value.trim();

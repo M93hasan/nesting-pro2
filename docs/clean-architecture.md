@@ -17,7 +17,7 @@ The new application ports are **contracts only**. Existing `useSolver`, DXF seri
 
 ## Next PRs
 
-1. Add characterization tests for solver progress/cancel/deadlines, candidate validation, multi-sheet DXF offsets and recovery.
+1. Add characterization tests for solver progress/cancel/deadlines, candidate validation, DXF export parity and recovery.
 2. Move solver run lifecycle into an Infrastructure adapter, preserving incremental progress, validation, run IDs, timeouts, thread behavior and error states.
 3. Introduce use cases and inject adapters into React hooks; retain current component behavior and latency.
 4. Split Cloudflare route handlers, authentication/application services and D1 persistence in a separate backend PR.
@@ -33,4 +33,4 @@ npm run build
 npm run test:e2e
 ```
 
-Review DXF dimensions (mm), holes, arcs/splines, rotation/mirroring, clearance, sheet boundaries, 50mm sheet export gap, UI keyboard/canvas operations and account security. Run against reference DXF fixtures. Do not modify production database/config/secrets or merge/deploy without explicit approval.
+Review DXF dimensions (mm), holes, arcs/splines, rotation/mirroring, clearance, roll material boundaries, UI keyboard/canvas operations and account security. Run against reference DXF fixtures. Do not modify production database/config/secrets or merge/deploy without explicit approval.

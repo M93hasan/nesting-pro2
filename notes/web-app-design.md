@@ -367,7 +367,7 @@ Below results, show:
 > Need additional constraints or integration into your workflow?
 > Contact Jeroen about Sparrow.
 
-Version 1 contact uses a configured email link plus a copy-address button. Do not invent the address. A local preview may show an explicit unconfigured state; the real address is required before public launch. Offer a downloadable diagnostic summary for users to attach themselves. No file attachment or message is sent automatically. Do not promise support for holes, multiple sheets, defects, or other requested features merely because the contact text mentions custom requirements.
+Version 1 contact uses a configured email link plus a copy-address button. Do not invent the address. A local preview may show an explicit unconfigured state; the real address is required before public launch. Offer a downloadable diagnostic summary for users to attach themselves. No file attachment or message is sent automatically. Do not promise support for holes, defects, or other requested features merely because the contact text mentions custom requirements.
 
 Save projects through explicit downloads; load them through the file picker. Store only UI preferences locally initially. Show an unsaved-change warning on page departure. A database and project autosave can be added later if users need them.
 
@@ -416,7 +416,7 @@ Complete one milestone at a time. Read its referenced interfaces, implement only
 
 ### Later, only after the first release is useful
 
-WASM multithreading; original-curve export; broader DXF support; automatic project recovery; node editing; CAD constraints; part-in-hole nesting; multiple fixed sheets; remnants/defects; grain constraints beyond allowed orientations; integrations and server-side large-instance solving. Each needs its own small specification and verified solver support.
+WASM multithreading; original-curve export; broader DXF support; automatic project recovery; node editing; CAD constraints; part-in-hole nesting; grain constraints beyond allowed orientations; integrations and server-side large-instance solving. Each needs its own small specification and verified solver support.
 
 ## 13. Acceptance checklist
 

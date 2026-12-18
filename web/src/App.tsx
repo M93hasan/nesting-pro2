@@ -1,5 +1,4 @@
 import WorkspaceStatusBar from './components/WorkspaceStatusBar';
-import {sheetExtents} from './geometry/sheetExtents';
 import {renderZoneCss} from './components/design-zone-styles';
 import {DesignBlocks} from './components/design-blocks';
 import './components/design-blocks.css';
@@ -22,8 +21,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { DEFAULT_SETTINGS, rotationSummary, type Document, type Part, type Point, type Result, type RotationRule } from './model';
 import { bounds } from './geometry/normalize';
-import { safeFullPlateQuantity } from './geometry/fullPlate';
-import { packResultIntoSheets } from './geometry/multiSheet';
+import { orientToStartCorner } from './geometry/orientToStartCorner';
 import { netArea } from './geometry/validate';
 import { pathData } from './geometry/path';
 import { geometryTask } from './workers/geometryTask';
@@ -43,7 +41,7 @@ import {isEditableTarget,preparationShortcut} from './geometry/gestures';
 import {applySeriesMultiplier,copyRefsFor,documentPlacements,duplicateCopies,mirrorPlacements,removeCopies,rotatePlacements,rotateToNextOrientation,setPlacementAngles,releasePlacementAngleLocks,movePlacements,placementLayoutsEqual,syncQuantity,updatePlacements,withDocumentPlacements,type CopyRef} from './geometry/placements';
 import {productionTotals} from './geometry/production';
 import { DEFAULT_ROTATIONS, validRotationRule, normalizedRotationRule, rotationValue, validQuantity, displayedPieceCount } from './domain/project/editorRules';
-import { hasInvalidNestingSettings, reconcileExpandedSeries, withMaterialType } from './domain/project/nestingDocumentRules';
+import { hasInvalidNestingSettings, reconcileExpandedSeries } from './domain/project/nestingDocumentRules';
 
 const recoveryStore = new IndexedDbRecoveryStore();
 const cadGeometry = new WorkerCadGeometry();
@@ -55,7 +53,7 @@ const emptyProject=(name='Adsız proje'):Document=>({name,parts:[],settings:{...
 const CLOUD_SAVE_NAME='Serula Nesting En Temiz Hali';
 type ProjectSwitch={document:Document;result?:Result;warnings?:string[];saved?:boolean;nest?:boolean};
 
-type RemoteAdminSettings={startCorner?:'right-top'|'right-bottom';materialWidthMm?:number;clearanceMm?:number;rotation?:'fixed'|'half'|'free';materialType?:'roll'|'sheet';solverPreset?:'standard'|'fast'};
+type RemoteAdminSettings={startCorner?:'right-top'|'right-bottom';materialWidthMm?:number;clearanceMm?:number;rotation?:'fixed'|'half'|'free';solverPreset?:'standard'|'fast'};
 function download(name:string,text:BlobPart,type='application/json') {
   const url=URL.createObjectURL(new Blob([text],{type})),link=document.createElement('a');
   link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -67,7 +65,6 @@ export default function App({initialDocument=emptyProject(),initialError='',load
   // Safari clears the focus selection on mouse-up; preserve it for the first click only.
   const partAnchor=useRef(0),focusClick=useRef<HTMLInputElement|null>(null);
   const clipboardParts=useRef<string[]>([]);
-  const fullPlateUndo=useRef<{before:Document;selection:CopyRef[];unused:string[]}|undefined>(undefined);
   const [busy,setBusy]=useState(false),[error,setError]=useState(initialError);
   const [fitRequest,setFitRequest]=useState(0);
   const [resultMode,setResultMode]=useState<'live'|'checked'>('live');
@@ -87,7 +84,6 @@ export default function App({initialDocument=emptyProject(),initialError='',load
   const [previewStale,setPreviewStale]=useState(false);
   const [importWarnings,setImportWarnings]=useState<string[]>([]);
   const exportFormat='dxf' as const;
-  const [materialWidthFocused,setMaterialWidthFocused]=useState(false);
   const [nameDialog,setNameDialog]=useState<'new'|'rename'>(),[projectName,setProjectAd]=useState('');
   const [pendingProject,setPendingProject]=useState<ProjectSwitch>();
   const [fileIntent,setFileIntent]=useState<'project'|'shapes'|'auto'>('auto');
@@ -192,7 +188,6 @@ export default function App({initialDocument=emptyProject(),initialError='',load
   },[running,result,doc]);
   useEffect(()=>{if(!running&&result)setResultMode('checked');},[running,result]);
   function commit(next:Document,geometry=true,field?:string) {
-    if(field!=='full-plate')fullPlateUndo.current=undefined;
     next=reconcileExpandedSeries(doc,next);
     const parts=new Map(next.parts.map(part=>[part.id,part]));
     const placements=next.placements?.filter(copy=>parts.has(copy.partId)&&copy.copyIndex<(Number.isInteger(parts.get(copy.partId)!.quantity)?Math.max(0,parts.get(copy.partId)!.quantity):1));
@@ -211,9 +206,7 @@ export default function App({initialDocument=emptyProject(),initialError='',load
     const applySettings=(settings:RemoteAdminSettings)=>{
       if(!settings||typeof settings!=='object')return;
       if(locked){pendingAdminSettings.current=settings;return;}
-      const nextSettings=settings.materialType==='roll'||settings.materialType==='sheet'
-        ? withMaterialType(doc.settings,settings.materialType)
-        : {...doc.settings};
+      const nextSettings={...doc.settings};
       if(Number.isFinite(settings.materialWidthMm)&&Number(settings.materialWidthMm)>0)nextSettings.materialWidthMm=Number(settings.materialWidthMm);
       if(Number.isFinite(settings.clearanceMm)&&Number(settings.clearanceMm)>=0)nextSettings.clearanceMm=Number(settings.clearanceMm);
       if(settings.startCorner==='right-top'||settings.startCorner==='right-bottom')nextSettings.startCorner=settings.startCorner;
@@ -247,7 +240,6 @@ export default function App({initialDocument=emptyProject(),initialError='',load
   }
   function restore(redo=false) {
     if(locked) return;
-    fullPlateUndo.current=undefined;
     fieldEdit.current=undefined;
     const from=redo?future:history,to=redo?history:future,entry=from.current.pop();
     if(!entry) return;
@@ -340,31 +332,6 @@ export default function App({initialDocument=emptyProject(),initialError='',load
     window.addEventListener('keydown',key);window.addEventListener('keyup',endNudge);window.addEventListener('blur',endNudge);
     return ()=>{window.removeEventListener('keydown',key);window.removeEventListener('keyup',endNudge);window.removeEventListener('blur',endNudge);};
   });
-  async function fullPlateSelected() {
-    if(locked||selected.length!==1||!chosen)return;
-    try {
-      const quantity=safeFullPlateQuantity(doc,chosen);
-      if(quantity===chosen.quantity){setError('Seçili parça zaten hesaplanan güvenli plaka kapasitesinde.');return;}
-      const next=syncQuantity({...doc,parts:doc.parts.map(part=>part.id===chosen.id?{...part,quantity}:part)});
-      const before={before:doc,selection:selectedCopies,unused:unusedSelection};
-      commit(next,true,'full-plate');
-      fullPlateUndo.current=before;
-      setSelectedCopies(copyRefsFor(next,[chosen.id]));
-      await run(next,revision+1);
-    }catch(error){setError(error instanceof Error?error.message:String(error));}
-  }
-  function undoFullPlate() {
-    const snapshot=fullPlateUndo.current;
-    if(!snapshot)return;
-    // Cancelling must also stop an ongoing full-plate solver and reject a late
-    // normalization response; generic history undo cannot do either.
-    ++operation.current;
-    solver.invalidate();
-    setBusy(false);
-    commit(snapshot.before,true,'full-plate-undo');
-    setSelectedCopies(snapshot.selection);
-    setUnusedSelection(snapshot.unused);
-  }
   function changeStartCorner(startCorner: 'right-top' | 'right-bottom') {
     const next = {...doc, settings: {...doc.settings, startCorner}};
     if (!result) {
@@ -372,7 +339,7 @@ export default function App({initialDocument=emptyProject(),initialError='',load
       return;
     }
     try {
-      const aligned = packResultIntoSheets(next, {...result, documentRevision: revision + 1});
+      const aligned = orientToStartCorner(next, {...result, documentRevision: revision + 1});
       commit(withDocumentPlacements(next, aligned.placements));
       solver.load(aligned);
     } catch (error) {
@@ -473,7 +440,6 @@ export default function App({initialDocument=emptyProject(),initialError='',load
     setUnusedSelection([]);setSelectedCopies(copyRefsFor(next,parts.map(part=>part.id)));setImportWarnings(previous=>[...previous,...warnings]);
   }
   function switchProject(next:ProjectSwitch) {
-    fullPlateUndo.current=undefined;
     cancelDefaultExample();
     const nextRevision=revision+1,checked=next.result?{...next.result,documentRevision:nextRevision}:undefined;
     const normalizedDocument={...next.document,parts:next.document.parts.map(part=>({...part,rotations:normalizedRotationRule(part.rotations)}))};
@@ -610,10 +576,7 @@ export default function App({initialDocument=emptyProject(),initialError='',load
   const sourceAd=(doc.parts.find(part=>part.source.format==='dxf'||part.source.format==='plt')?.source.fileName??doc.name).replace(/\.(?:dxf|plt|hpgl|hpg|hgl)$/i,'').trim().replace(/[<>:"/\\|?*\x00-\x1f]/g,'-').replace(/[. ]+$/g,'').slice(0,100)||'project';
   const exportAd=`${sourceAd}-serula`;
   const totalArea=useMemo(()=>doc.parts.reduce((n,p)=>n+netArea(p)*p.quantity,0),[doc.parts]);
-  const occupiedSheets=useMemo(()=>doc.settings.materialType==='sheet'&&result?sheetExtents(doc,result):[],[doc,result]);
-  const materialArea=result?(doc.settings.materialType==='sheet'&&doc.settings.materialLengthMm
-    ? doc.settings.materialWidthMm*doc.settings.materialLengthMm*(result.sheetCount??1)
-    : doc.settings.materialWidthMm*result.usedLengthMm):0;
+  const materialArea=result?doc.settings.materialWidthMm*result.usedLengthMm:0;
   const utilization=result&&materialArea>0?totalArea/materialArea*100:0;
   const waste=result?Math.max(0,100-utilization):0;
   const improvement=result&&phaseImprovements(solver.diagnostics.current?.history??[],result.usedLengthMm);
@@ -721,13 +684,12 @@ export default function App({initialDocument=emptyProject(),initialError='',load
 
         <details className="part-properties-inline part-properties-disclosure" aria-label="Parça özellikleri"><summary>Parça özellikleri</summary><div className="part-settings">{chosen?<>{selected.length===1?<label>Ad<input data-undo-field value={chosen.name} disabled={locked} onChange={e=>editPart({name:e.target.value},false,`name:${chosen.id}`)}/></label>:<h2>{selected.length} parça seçildi</h2>}
           {selectedBox?<SelectionControls key={JSON.stringify(selectedCopies)} unit={unit} box={selectedBox} disabled={locked} sizeLocked={selected.some(id=>doc.parts.some(part=>part.id===id&&(part.source.format==='dxf'||part.source.format==='plt')))} angle={selectedTransform.angle} angleLocked={selectedTransform.angleLocked} mirroredX={selectedTransform.mirrorX} mirroredY={selectedTransform.mirrorY} onPosition={positionSelection} onSize={(axis,value)=>void transformSelection({kind:'scale',factor:value/(selectedBox[axis+2]-selectedBox[axis]),pivot:[selectedBox[0],selectedBox[1]]})} onSetAngle={setSelectionAngle} onRotate={degrees=>void transformSelection({kind:'rotate',degrees,pivot:[(selectedBox[0]+selectedBox[2])/2,(selectedBox[1]+selectedBox[3])/2]})} onMirror={mirrorSelection} onUnlockAngle={unlockSelectionAngles} onValidity={setSizeValid}/>:<p className="muted">Kopya seçilmedi. Bu parçayı taşımak veya boyutlandırmak için adet alanından bir kopya ekleyin.</p>}
-          {selected.length===1&&<div className="row-actions"><button className="primary" disabled={locked||(doc.settings.materialType??'roll')!=='sheet'} title={(doc.settings.materialType??'roll')!=='sheet'?'Önce malzeme tipini Plaka seçin.':'Diğer parçalara dokunmadan seçili parçanın güvenli kopya kapasitesini hesaplar.'} onClick={()=>void fullPlateSelected()}>Tam plaka</button><button disabled={!fullPlateUndo.current} onClick={undoFullPlate}>Tam plaka iptal</button></div>}
 
         </>:<p className="muted">Özelliklerini görmek için bir parça seçin.</p>}</div></details>
       </aside>
       <section className="drawing-panel"><DesignBlocks region="canvas" blocks={activeDesign?.blocks}/>
         <div className="studio-canvas-heading"><div><span className="studio-canvas-eyebrow">STÜDYO / YERLEŞİM</span><h1>{editableHeadings?.canvas?.text??"Çalışma alanı"}</h1></div><span className="studio-canvas-context">Malzeme üzerinde parçaları düzenleyin ve yerleşimi önizleyin.</span></div>
-        <Workspace optimizing={running} onSelectCopies={kopya=>{setUnusedSelection([]);setSelectedCopies(kopya);}} materialWidthFocused={materialWidthFocused} unit={unit} fitRequest={fitRequest} document={canvasDocument} result={visibleResult} live={showingLive?live:undefined} selected={selected} selectedCopies={selectedCopies} disabled={locked} onTransform={transformSelection}
+        <Workspace optimizing={running} onSelectCopies={kopya=>{setUnusedSelection([]);setSelectedCopies(kopya);}} unit={unit} fitRequest={fitRequest} document={canvasDocument} result={visibleResult} live={showingLive?live:undefined} selected={selected} selectedCopies={selectedCopies} disabled={locked} onTransform={transformSelection}
           polygon={polygon} onDraw={point=>{if(!locked)setPolygon(p=>[...(p??[]),point]);}}
           onSelect={(copy,toggle)=>{setUnusedSelection([]);if(!copy){setSelectedCopies([]);return;}const key=`${copy.partId}:${copy.copyIndex}`,already=selectedCopies.some(p=>`${p.partId}:${p.copyIndex}`===key);const nextCopies=toggle?(already?selectedCopies.filter(p=>`${p.partId}:${p.copyIndex}`!==key):[...selectedCopies,copy]):already?selectedCopies:[copy];setSelectedCopies(nextCopies);}}
           onMove={positions=>{const current=documentPlacements(canvasDocument);const updates=positions.map(position=>{const previous=current.find(p=>p.partId===position.partId&&p.copyIndex===position.copyIndex);return previous?{...previous,xMm:position.position[0],yMm:position.position[1]}:undefined;}).filter((position):position is NonNullable<typeof position>=>!!position);commit(updatePlacements(canvasDocument,updates));}}/>
@@ -749,10 +711,8 @@ export default function App({initialDocument=emptyProject(),initialError='',load
           {chosen&&!validRotationRule(chosen.rotations)&&<small role="alert" className="field-error">İzin verilen dönüşler zorunludur.</small>}
           {!chosen&&<small className="muted">Dönüş ayarını değiştirmek için bir parça seçin.</small>}
         </div>
-          <label>Malzeme tipi<select value={doc.settings.materialType??'roll'} disabled={locked} onChange={e=>{const materialType=e.target.value as 'roll'|'sheet';const settings=withMaterialType(doc.settings,materialType);commit({...doc,settings},true)}}><option value="roll">Rulo</option><option value="sheet">Plaka</option></select></label>
-          <label>Malzeme genişliği <span>{unit}</span><input data-undo-field type="number" min={0.001/factor} max={100000/factor} step="any" value={inputLength(doc.settings.materialWidthMm)} onFocus={()=>setMaterialWidthFocused(true)} onBlur={()=>setMaterialWidthFocused(false)} disabled={locked} onChange={e=>commit({...doc,settings:{...doc.settings,materialWidthMm:e.target.valueAsNumber*factor}},true,'material-width')}/></label>
+          <label>Malzeme genişliği <span>{unit}</span><input data-undo-field type="number" min={0.001/factor} max={100000/factor} step="any" value={inputLength(doc.settings.materialWidthMm)} disabled={locked} onChange={e=>commit({...doc,settings:{...doc.settings,materialWidthMm:e.target.valueAsNumber*factor}},true,'material-width')}/></label>
           {(!Number.isFinite(doc.settings.materialWidthMm)||doc.settings.materialWidthMm<=0||doc.settings.materialWidthMm>100_000)&&<small role="alert" className="field-error">Geçerli bir malzeme genişliği girin.</small>}
-          {(doc.settings.materialType??'roll')==='sheet'&&<><label>Plaka uzunluğu <span>{unit}</span><input data-undo-field type="number" min={0.001/factor} max={100000/factor} step="any" value={inputLength(doc.settings.materialLengthMm??0)} disabled={locked} onChange={e=>commit({...doc,settings:{...doc.settings,materialLengthMm:e.target.valueAsNumber*factor}},true,'material-length')}/></label>{(!Number.isFinite(doc.settings.materialLengthMm)||doc.settings.materialLengthMm!<=0)&&<small role="alert" className="field-error">Geçerli bir plaka uzunluğu girin.</small>}</>}
           <label>Parça aralığı <span>{unit}</span><input data-undo-field type="number" min="0" step="any" value={inputLength(doc.settings.clearanceMm)} disabled={locked} onChange={e=>commit({...doc,settings:{...doc.settings,clearanceMm:e.target.valueAsNumber*factor}},true,'clearance')}/></label><label>Başlangıç yönü<select value={doc.settings.startCorner??'right-bottom'} disabled={locked} onChange={e=>changeStartCorner(e.target.value as 'right-top'|'right-bottom')}><option value="right-bottom">Sağ alt ↘</option><option value="right-top">Sağ üst ↗</option></select></label>
           {doc.settings.clearanceMm>0&&<small>Parça aralığı yalnızca parçalar arasında uygulanır; malzeme kenarında ek pay oluşturmaz. Bu kesim kerfi değildir.</small>}
           {(!Number.isFinite(doc.settings.clearanceMm)||doc.settings.clearanceMm<0||doc.settings.clearanceMm>=doc.settings.materialWidthMm)&&<small role="alert" className="field-error">Sıfır veya malzeme genişliğinden küçük pozitif bir parça aralığı girin.</small>}
@@ -765,7 +725,7 @@ export default function App({initialDocument=emptyProject(),initialError='',load
     </main>
     <WorkspaceStatusBar blocks={activeDesign?.blocks} editableHeadings={editableHeadings}
       running={running} busy={busy} loadingExample={loadingExample} solver={solver}
-      requestPlacement={requestPlacement} result={result} materialType={doc.settings.materialType} occupiedSheets={occupiedSheets}
+      requestPlacement={requestPlacement} result={result}
       showingLive={showingLive} length={length} unit={unit} utilization={utilization} waste={waste}
       improvement={improvement} bridgeInstallPrompt={bridgeInstallPrompt} exportBlockedReason={exportBlockedReason}
       onTransfer={()=>void transferLayout('corel')} onExport={()=>void exportLayout()}

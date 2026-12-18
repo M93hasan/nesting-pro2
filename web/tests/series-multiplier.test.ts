@@ -9,7 +9,7 @@ import {newPart,type Document,type Result} from '../src/model';
 const a={...newPart([[0,0],[10,0],[10,10],[0,10]],'A'),id:'a',quantity:1};
 const b={...newPart([[0,0],[20,0],[20,5],[0,5]],'B'),id:'b',quantity:2};
 const doc:Document={name:'series',parts:[a,b],settings:{materialWidthMm:100,clearanceMm:0,timeLimitSeconds:30}};
-const exampleResult={usedLengthMm:12.345,sheetCount:2} as Result;
+const exampleResult={usedLengthMm:12.345} as Result;
 
 test('production series multiplies actual solver and DXF copy quantities',()=>{
   const x2=applySeriesMultiplier(doc,'2');
@@ -24,8 +24,6 @@ test('production series multiplies actual solver and DXF copy quantities',()=>{
   expect(productionTotals(x2)).toMatchObject({piecesPerSeries:'3',totalPieces:'6'});
   // The material amount comes from the new, full 6-copy nesting result.
   expect(productionTotals(x2,exampleResult).material).toEqual({amount:'12.345',unit:'mm'});
-  expect(productionTotals({...x2,settings:{...x2.settings,materialType:'sheet'}},exampleResult).material)
-    .toEqual({amount:'2',unit:'plaka'});
   const x3=applySeriesMultiplier(x2,'3');
   expect(x3.parts.map(part=>part.quantity)).toEqual([3,6]);
   expect(documentPlacements(x3)).toHaveLength(9);

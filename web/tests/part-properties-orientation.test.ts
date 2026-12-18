@@ -8,7 +8,6 @@ import {candidateResult} from '../src/workers/useSolver';
 import {validate,worldParts} from '../src/geometry/validate';
 import {exportDXF} from '../src/export/dxf';
 import {exportProject,importProject} from '../src/import/project';
-import {safeFullPlateQuantity} from '../src/geometry/fullPlate';
 import type {Candidate} from '../src/workers/protocol';
 
 const fixture=():Document=>withDocumentPlacements({
@@ -86,21 +85,6 @@ test('saved projects keep individual orientation locks and mirror commands',()=>
   const saved=exportProject(changed,1),restored=importProject(saved).document;
   expect(documentPlacements(restored)[0]).toMatchObject({angleDeg:90,orientationLocked:true,mirrorX:true});
   expect(JSON.parse(solverInput(restored)).items[0].orientation.rotation.angles).toEqual([-90]);
-});
-
-test('full plate does not delete another type and caps generated copies conservatively',()=>{
-  const initial=fixture();
-  const other={...newPart([[0,0],[10,0],[10,10],[0,10]],'Other'),id:'other',quantity:2};
-  const sheet:Document={...initial,parts:[{...initial.parts[0],quantity:1},other],
-    placements:undefined,settings:{...initial.settings,materialType:'sheet',materialWidthMm:100,materialLengthMm:100,clearanceMm:1}};
-  const capacity=safeFullPlateQuantity(sheet,sheet.parts[0]);
-  // 20x10 box with 1mm spacing in a 98x98 usable sheet.
-  expect(capacity).toBeGreaterThan(1);
-  expect(capacity).toBeLessThanOrEqual(500-other.quantity);
-  expect(sheet.parts[1].quantity).toBe(2);
-  const target={...sheet,parts:sheet.parts.map(part=>part.id==='sole'?{...part,quantity:capacity}:part)};
-  expect(target.parts.find(part=>part.id==='other')?.quantity).toBe(2);
-  expect(()=>safeFullPlateQuantity({...sheet,settings:{...sheet.settings,materialLengthMm:5}},sheet.parts[0])).toThrow();
 });
 
 test('genuine Sparrow WASM honors a forced manual angle on a nested DXF-style part',()=>{

@@ -1,7 +1,7 @@
 import {afterEach,beforeEach,expect,test,vi} from 'vitest';
 import type {GeometryRequest,GeometryReply,SolverMessage} from '../src/workers/protocol';
 import {example,newPart,type Document,type Result} from '../src/model';
-import {packResultIntoSheets} from '../src/geometry/multiSheet';
+import {orientToStartCorner} from '../src/geometry/orientToStartCorner';
 import {validate} from '../src/geometry/validate';
 
 // Drive the actual hook and mocked worker messages without a DOM/React renderer.
@@ -37,7 +37,7 @@ function accept(validator:WorkerStub,document:Document,sequence:number){
   const message=validator.messages.find(m=>m.type==='validate'&&m.sequence===sequence);
   expect(message,'validator should receive the candidate').toBeDefined();
   const request=message as {type:string;runId:number;documentRevision:number;sequence:number;result:Result};
-  const packed=packResultIntoSheets(document,request.result);
+  const packed=orientToStartCorner(document,request.result);
   const checked=validate(document,packed);
   validator.deliver({type:'validated-candidate',runId:request.runId,documentRevision:request.documentRevision,
     sequence:request.sequence,result:{...packed,validation:{...checked,source:'local'}}});
@@ -64,28 +64,15 @@ test('roll candidates are checked off-thread and the best verified result remain
   expect(render().state).toBe('Complete');
 });
 
-test('sheet candidates are validated on a worker before publishing valid plate bounds',()=>{
-  const sheetDoc:Document={...doc,settings:{...doc.settings,materialType:'sheet',materialWidthMm:20,materialLengthMm:20,timeLimitSeconds:120}};
-  render().start(sheetDoc,7);const [solver,,validator]=WorkerStub.all;
-  solver.deliver(candidate(1,7,1,10));
+test('candidates are oriented to the selected start corner before publishing',()=>{
+  const cornerDoc:Document={...doc,settings:{...doc.settings,materialWidthMm:20,startCorner:'right-top',timeLimitSeconds:120}};
+  render().start(cornerDoc,7);const [solver,,validator]=WorkerStub.all;
+  solver.deliver(candidate(1,7,1,20));
   expect(render().result).toBeUndefined();
-  accept(validator,sheetDoc,1);
+  accept(validator,cornerDoc,1);
   vi.advanceTimersByTime(300);
-  expect(render().result).toMatchObject({solverRevision:expect.not.stringContaining('quick-sheet'),sheetCount:1,validation:{status:'passed',source:'local'}});
-});
-
-test('sheet candidates decode stacked Sparrow coordinates into two distinct plates',()=>{
-  const sheetDoc:Document={...doc,parts:[{...doc.parts[0],quantity:2}],settings:{...doc.settings,materialType:'sheet',materialWidthMm:20,materialLengthMm:20,timeLimitSeconds:120}};
-  render().start(sheetDoc,7);const [solver,,validator]=WorkerStub.all;
-  solver.deliver({type:'candidate',runId:1,documentRevision:7,sequence:1,report:'SheetFeas',elapsedMs:100,
-    solution:{strip_width:40,layout:{placed_items:[
-      {item_id:0,transformation:{rotation:0,translation:[0,0]}},
-      {item_id:1,transformation:{rotation:0,translation:[20,0]}}
-    ]}}});
-  accept(validator,sheetDoc,1);
-  vi.advanceTimersByTime(300);
-  expect(render().result?.placements.map(p=>p.sheetIndex)).toEqual([0,1]);
-  expect(render().result?.sheetCount).toBe(2);
+  expect(render().result).toMatchObject({usedLengthMm:20,validation:{status:'passed',source:'local'}});
+  expect(render().result?.placements[0]).toMatchObject({xMm:10,yMm:10});
 });
 
 test('a failed live preview is skipped without disabling all later previews',()=>{

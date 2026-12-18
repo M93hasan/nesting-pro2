@@ -11,7 +11,7 @@ test('blank, negative, noninteger and malformed credit edits are rejected',()=>{
 });
 
 test('invalid admin settings cannot claim successful saves',()=>{
-  const valid={materialWidthMm:1400,clearanceMm:0,marginMm:0,rotation:'half',materialType:'roll',solverPreset:'standard'};
+  const valid={materialWidthMm:1400,clearanceMm:0,marginMm:0,rotation:'half',solverPreset:'standard'};
   expect(validAdminSettings(valid)).toBe(true);
   expect(validAdminSettings({...valid,materialWidthMm:NaN})).toBe(false);
   expect(validAdminSettings({...valid,materialWidthMm:0})).toBe(false);

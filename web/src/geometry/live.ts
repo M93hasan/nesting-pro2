@@ -8,13 +8,11 @@ export type LiveGeometry={world:WorldPart[];overlaps:Ring[][];errors:string[]};
 export function liveGeometry(doc:Document,result:Result):LiveGeometry {
   const world=worldParts(doc,result),collision=collisionWorldRings(doc,result),boxes=collision.map(bounds),overlaps:Ring[][]=[],errors:string[]=[];
   for(let i=0;i<world.length;i++)for(let j=0;j<i;j++) {
-    if(doc.settings.materialType==='sheet' && result.placements[i].sheetIndex!==result.placements[j].sheetIndex)continue;
     const a=boxes[i],b=boxes[j];
     if(a[0]>=b[2]||b[0]>=a[2]||a[1]>=b[3]||b[1]>=a[3])continue;
     try {
-      const offset=doc.settings.materialType==='sheet'?(result.placements[i].sheetIndex??0)*((doc.settings.materialLengthMm??0)+20):0;
       const intersections=polygonClipping.intersection([collision[i]],[collision[j]]);
-      overlaps.push(...intersections.map(polygon=>polygon.map(ring=>ring.map(([x,y]):[number,number]=>[x,y+offset]))));
+      overlaps.push(...intersections);
     }
     catch(error) {
       // ponytail: retain the first 20 clip failures per frame; full per-pair logs belong in a repro fixture.

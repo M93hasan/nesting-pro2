@@ -17,7 +17,7 @@ This stacked PR builds on #310, #309, #308, #306, #305, #304 and #303.
 1. **Full NestingEngine implementation:** the React hook still owns run state, validator/preview handlers and cancellation sequencing. Moving this into a stateful engine/controller is a separate high-risk migration.
 2. **Full React presentation split:** App.tsx still owns editing interactions, other geometry calls, several API fetches and UI workflows.
 3. **Full Cloudflare backend split:** the autosave PUT/GET handlers have been extracted, but the other routes, authentication and D1 repository layer remain in `serula-worker.js`. They require a dedicated security review and Worker SQLite tests before further extraction.
-4. **Full production acceptance:** CI browser suites and CAD/DXF fixtures must pass. A green CI does not replace manual testing of large DXF contour imports, holes, sheet indexing, source curves, lossless export, credit charges, login, project recovery, and browser/pagehide races.
+4. **Full production acceptance:** CI browser suites and CAD/DXF fixtures must pass. A green CI does not replace manual testing of large DXF contour imports, holes, solver candidates, source curves, lossless export, credit charges, login, project recovery, and browser/pagehide races.
 5. **Architecture:** the historical model.ts and geometry contracts remain shared. The dependency guard prevents new regressions in domain/application but does not certify all legacy files.
 
 ## Compatibility decisions
@@ -26,7 +26,7 @@ This stacked PR builds on #310, #309, #308, #306, #305, #304 and #303.
 - Export data is fully prepared before calling existing authorization; charging, login gates and ticket workflow are not moved.
 - Cloud autosave sends the same `PUT /api/project/autosave` request body, credentials and status handling.
 - IndexedDB database/object-store layout remains exactly as before.
-- DXF is serialized through the original exportDXF implementation with the same options; sheet gap and units are not modified.
+- DXF is serialized through the original exportDXF implementation with the same options; material boundaries and units are not modified.
 - No Rust/WASM, production Cloudflare data, infrastructure settings, deploy, merge or billing changes. Cloudflare project autosave handler code is refactored without altering its query logic.
 
 ## Verification

@@ -3,7 +3,6 @@ import type {Document,DxfAuxEntity,DxfSourceEntity,DxfSpline,Placement,Point,Rin
 import type {WorldPart} from '../geometry/validate';
 
 export const STUDIO_CREDIT='nested with sparrow/studio · https://sparrowstudio.app';
-export const SHEET_EXPORT_GAP_MM=50;
 
 export function exportDXF(doc:Document,world:WorldPart[],placements:Placement[]=[],preserveSourceCurves=true):string {
   let nextHandle=0x100;
@@ -22,15 +21,8 @@ export function exportDXF(doc:Document,world:WorldPart[],placements:Placement[]=
     const transformed=Math.atan2(y,x)*180/Math.PI+p.angleDeg;
     return ((transformed%360)+360)%360;
   };
-  const sheetMode=doc.settings.materialType==='sheet'&&placements.some(placement=>placement.sheetIndex!==undefined);
-  const sheetPitch=doc.settings.materialWidthMm+SHEET_EXPORT_GAP_MM;
-  const sheetOffset=(placement:Placement|undefined)=>sheetMode?(placement?.sheetIndex??0)*sheetPitch:0;
-  const shiftRing=(ring:Ring,dx:number):Ring=>dx===0?ring:ring.map(([x,y])=>[x+dx,y]);
-  const exportPlacements=placements.map(placement=>({...placement,xMm:placement.xMm+sheetOffset(placement)}));
-  const exportWorld=world.map((part,index)=>{
-    const dx=sheetOffset(placements[index]);
-    return dx===0?part:{...part,outer:shiftRing(part.outer,dx),holes:part.holes.map(ring=>shiftRing(ring,dx))};
-  });
+  const exportPlacements=placements;
+  const exportWorld=world;
 
   const aux=(entity:DxfAuxEntity,p:Placement)=>{
     const layer=entity.layer||'MARKS',color=colorGroup(entity.colorNumber);

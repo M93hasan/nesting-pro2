@@ -7,7 +7,7 @@ import { importDXF } from '../import/dxf';
 import { importPLT } from '../import/plt';
 import { importProject } from '../import/project';
 import { liveGeometry } from '../geometry/live';
-import { packResultIntoSheets } from '../geometry/multiSheet';
+import { orientToStartCorner } from '../geometry/orientToStartCorner';
 import {libraryDocument} from '../import/library';
 import {editSelection} from '../geometry/manipulate';
 import {arrangePreparation,labelPoints} from '../geometry/preparation';
@@ -70,7 +70,7 @@ self.onmessage=async({data}: MessageEvent<GeometryRequest>)=>{
       case 'live-preview': {
         try {
           if(!previewDocument)throw Error('Canlı önizleme projesi hazır değil.');
-          const packed=packResultIntoSheets(previewDocument,data.result);
+          const packed=orientToStartCorner(previewDocument,data.result);
           reply={...ids,type:'live-frame',sequence:data.sequence,geometry:liveGeometry(previewDocument,packed),result:packed};
         } catch(error) {
           reply={...ids,type:'live-preview-skipped',sequence:data.sequence,message:error instanceof Error?error.message:String(error)};

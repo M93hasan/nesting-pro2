@@ -41,6 +41,26 @@ it.each(['geometry','revision','provenance'] as const)('discards a saved result 
   const review=importProject(JSON.stringify(p));
   expect(review.result).toBeUndefined();expect(review.document.parts).toHaveLength(1);expect(review.warnings[0]).toContain('discarded');
 });
+it('loads legacy material fields as roll without retaining discarded legacy fields',()=>{
+  const p=project();
+  const legacy={
+    ...p,
+    settings:{...p.settings,materialType:'sheet',materialLengthMm:500},
+    result:{
+      ...p.result!,
+      sheetCount:2,
+      placements:[{...p.result!.placements[0],sheetIndex:1}],
+      validation:{...p.result!.validation,lastSheetRemnantLengthMm:5,status:'passed',overlapAreaMm2:0,maxBoundaryViolationMm:0,errors:[]},
+    },
+  };
+  const review=importProject(JSON.stringify(legacy));
+  expect(review.document.settings).not.toHaveProperty('materialType');
+  expect(review.document.settings).not.toHaveProperty('materialLengthMm');
+  expect(review.result?.validation.status).toBe('passed');
+  expect(review.result).not.toHaveProperty('sheetCount');
+  expect(review.result?.placements[0]).not.toHaveProperty('sheetIndex');
+  expect(review.result?.validation).not.toHaveProperty('lastSheetRemnantLengthMm');
+});
 it('rejects unknown versions and malformed documents, and saves without a result',()=>{
   const p=project();expect(()=>importProject(JSON.stringify({...p,schemaVersion:2}))).toThrow('version 1');
   expect(()=>importProject(JSON.stringify({...p,parts:[null]}))).toThrow();

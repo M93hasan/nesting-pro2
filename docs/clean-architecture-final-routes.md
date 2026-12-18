@@ -35,7 +35,7 @@ Each route handler uses explicitly injected Worker helpers; route body logic and
 2. Browser regression on Chromium, Firefox and WebKit including CAD import/export and 390px responsiveness
 3. Credits: no charge for unverified geometry or anonymous requests, exactly one D1 trigger debit on authorized export, valid admin permission for credits/licenses
 4. Local recovery, login/OTP/logout, admin records and support sessions
-5. DXF curve/holes/splines, mm units and sheet offsets unchanged
+5. DXF curve/holes/splines, mm units and roll layout coordinates unchanged
 
 ## Release caution
 

@@ -65,7 +65,7 @@ test('anonymous imported DXF download calls the stubbed authorization API and pr
  }
 });
 
-test('switching the start corner moves a finished layout to the opposite sheet edge',async({page})=>{
+test('switching the start corner moves a finished layout to the opposite material edge',async({page})=>{
  await page.goto('/');
  const clear=page.getByRole('button',{name:'Tümünü sil'});
  await expect(clear).toBeVisible();
@@ -74,11 +74,12 @@ test('switching the start corner moves a finished layout to the opposite sheet e
    name:'corner.dxf',mimeType:'application/dxf',buffer:Buffer.from(input)
  });
  await expect(page.locator('.part-row')).toHaveCount(1);
- await page.getByRole('combobox',{name:'Malzeme tipi'}).selectOption('sheet');
- await page.getByLabel('Plaka uzunluğu').fill('1000');
  await page.getByLabel('Durdurma koşulu').selectOption('10');
  await page.getByRole('button',{name:'Parçaları yerleştir',exact:true}).click();
  await expect(page.locator('.run-state')).toContainText('Tamamlandı',{timeout:25000});
+ const material=page.locator('svg.workspace-svg > rect').first();
+ const usedLength=Number(await material.getAttribute('height'));
+ const expectedShift=-(usedLength-50);
  const part=page.locator('g[data-part][transform]').first();
  const offset=()=>part.evaluate(el=>{
    const matrix=(el as SVGGElement).transform.baseVal.consolidate()!.matrix;
@@ -87,13 +88,17 @@ test('switching the start corner moves a finished layout to the opposite sheet e
  const [x,bottomY]=await offset();
  const corner=page.getByRole('combobox',{name:'Başlangıç yönü'});
  await corner.selectOption('right-top');
- // The 80 × 50 mm contour keeps its orientation and shifts upward in SVG coordinates.
- await expect.poll(offset).toEqual([x,bottomY-950]);
+ // The 80 × 50 mm contour keeps its orientation and shifts by the roll slack in SVG coordinates.
+ const atCorner=async(expected:number)=>{
+   const [cx,cy]=await offset();
+   return [Math.abs(cx-x)<1e-6,Math.abs(cy-expected)<1e-6];
+ };
+ await expect.poll(()=>atCorner(bottomY+expectedShift)).toEqual([true,true]);
  await corner.selectOption('right-bottom');
- await expect.poll(offset).toEqual([x,bottomY]);
+ await expect.poll(()=>atCorner(bottomY)).toEqual([true,true]);
  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('serula-remote-settings',{
-   detail:{startCorner:'right-top',rotation:'half',materialType:'sheet'}
+   detail:{startCorner:'right-top',rotation:'half'}
  })));
  await expect(corner).toHaveValue('right-top');
- await expect.poll(offset).toEqual([x,bottomY-950]);
+ await expect.poll(()=>atCorner(bottomY+expectedShift)).toEqual([true,true]);
 });

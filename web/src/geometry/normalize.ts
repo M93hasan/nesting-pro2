@@ -102,10 +102,13 @@ export function normalizeDocument(doc: Document, allowEmpty=false): Document {
         return !!part && Number.isInteger(placement?.copyIndex) && placement.copyIndex>=0 && placement.copyIndex<part.quantity;
       })
     : doc.placements;
+  let placements: Placement[] | undefined;
   if (inputPlacements !== undefined) {
     if (!Array.isArray(inputPlacements)) throw Error('Placements must be an array.');
     const ids = new Set(parts.map(p=>p.id)), seen = new Set<string>();
-    for (const placement of inputPlacements as Placement[]) {
+    placements = [];
+    for (const raw of inputPlacements as (Placement & {sheetIndex?: unknown})[]) {
+      const placement = raw && typeof raw === 'object' ? (({sheetIndex: _legacySheetIndex, ...clean}) => clean)(raw) : raw;
       if (!placement || typeof placement.partId !== 'string' || !ids.has(placement.partId)
         || !Number.isInteger(placement.copyIndex) || placement.copyIndex < 0
         || !Number.isFinite(placement.xMm) || !Number.isFinite(placement.yMm)
@@ -119,7 +122,9 @@ export function normalizeDocument(doc: Document, allowEmpty=false): Document {
       const key = `${placement.partId}:${placement.copyIndex}`;
       if (seen.has(key)) throw Error('Copy placements must be unique.');
       seen.add(key);
+      placements.push(placement);
     }
   }
-  return { ...doc, seriesMultiplier:seriesMultiplierText==='1'?undefined:seriesMultiplierText, parts, placements: inputPlacements, seriesCountMode:doc.seriesCountMode==='expanded'?'expanded':'production' };
+  const { materialType: _legacyMaterialType, materialLengthMm: _legacyMaterialLengthMm, ...settings } = s as typeof s & { materialType?: unknown; materialLengthMm?: unknown };
+  return { ...doc, settings, seriesMultiplier:seriesMultiplierText==='1'?undefined:seriesMultiplierText, parts, placements, seriesCountMode:doc.seriesCountMode==='expanded'?'expanded':'production' };
 }

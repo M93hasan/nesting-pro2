@@ -4,7 +4,7 @@ import { newPart,DEFAULT_SETTINGS,type Document,type Result } from '../src/model
 import { normalizePart,normalizeRing } from '../src/geometry/normalize';
 import { validate,worldParts } from '../src/geometry/validate';
 import { importSparrow,solverInput } from '../src/import/sparrow';
-import { packResultIntoSheets } from '../src/geometry/multiSheet';
+import { orientToStartCorner } from '../src/geometry/orientToStartCorner';
 import { exportSVG } from '../src/export/svg';
 import { importSVG } from '../src/import/svg';
 import { bounds } from '../src/geometry/normalize';
@@ -84,59 +84,32 @@ describe('independent layout validation',()=>{
     expect(validate(doc,result).status).toBe('passed');
     result.placements[1].yMm=1.98;expect(validate(doc,result).status).toBe('failed');
   });
-  it('checks overlapping copies when the same first sheet uses omitted and explicit zero indices',()=>{
+  it('rejects legacy placement index fields instead of treating them as a material index',()=>{
     const {doc,result}=fixture();
-    doc.settings={...doc.settings,materialType:'sheet',materialLengthMm:2,clearanceMm:0};
-    result.usedLengthMm=2;
-    result.sheetCount=1;
-    result.placements[0].sheetIndex=undefined;
-    result.placements[1]={...result.placements[1],sheetIndex:0,xMm:0};
-    const checked=validate(doc,result);
-    expect(checked.status).toBe('failed');
-    expect(checked.overlapAreaMm2).toBeGreaterThan(.9);
-  });
-  it('enforces clearance between first-sheet copies with omitted and explicit zero sheet indexes',()=>{
-    const {doc,result}=fixture();
-    doc.settings={...doc.settings,materialType:'sheet',materialLengthMm:2,materialWidthMm:3,clearanceMm:.3};
-    result.sheetCount=1;result.usedLengthMm=2;
-    result.placements[0].sheetIndex=undefined;
-    result.placements[1]={...result.placements[1],sheetIndex:0,xMm:1.2};
-    const checked=validate(doc,result);
-    expect(checked.status).toBe('failed');
-    expect(checked.overlapAreaMm2).toBe(0);
-    expect(checked.minClearanceMm).toBeCloseTo(.2,6);
-    expect(checked.errors.some(error=>error.includes('Minimum clearance'))).toBe(true);
+    Object.assign(result.placements[1],{sheetIndex:0});
+    expect(validate(doc,result).errors.join(' ')).toMatch(/unsupported transform/);
   });
   it.each([
-    {name:'zero vs one',first:0 as number|undefined,second:1},
-    {name:'omitted zero vs one',first:undefined as number|undefined,second:1}
-  ])('allows coincident X/Y coordinates on separate physical sheets ($name)',({first,second})=>{
-    const {doc,result}=fixture();
-    doc.settings={...doc.settings,materialType:'sheet',materialLengthMm:2,clearanceMm:.3};
-    result.sheetCount=2;result.usedLengthMm=4;
-    result.placements[0].sheetIndex=first;
-    result.placements[1]={...result.placements[1],sheetIndex:second,xMm:0};
-    const checked=validate(doc,result);
-    expect(checked.status).toBe('passed');
-    expect(checked.overlapAreaMm2).toBe(0);
-    expect(checked.minClearanceMm).toBeNull();
-  });
-  it.each([
-    {name:'mirrorX with assigned sheet',mirrorX:true,mirrorY:false,angleDeg:0,sheetIndex:0},
-    {name:'mirrorX with packed sheet',mirrorX:true,mirrorY:false,angleDeg:0,sheetIndex:undefined},
-    {name:'mirrorY after a quarter-turn',mirrorX:false,mirrorY:true,angleDeg:90,sheetIndex:0},
-  ])('anchors $name to the requested right-bottom corner',({mirrorX,mirrorY,angleDeg,sheetIndex})=>{
+    {name:'mirrorX',mirrorX:true,mirrorY:false,angleDeg:0},
+    {name:'mirrorY after a quarter-turn',mirrorX:false,mirrorY:true,angleDeg:90},
+  ])('anchors $name to the requested right-bottom corner',({mirrorX,mirrorY,angleDeg})=>{
     const part={...newPart([[0,0],[2,0],[2,1],[0,1]]),id:'mirror-corner',quantity:1,rotations:{kind:'discrete' as const,degrees:[0,90,180,270]}};
     const doc:Document={name:'mirror-corner',parts:[part],
-      settings:{...DEFAULT_SETTINGS,materialType:'sheet',materialWidthMm:10,materialLengthMm:8,clearanceMm:0,startCorner:'right-bottom'}};
-    const raw:Result={documentRevision:1,solverRevision:'test',seed:'42',elapsedSeconds:1,usedLengthMm:8,sheetCount:1,
-      placements:[{partId:part.id,copyIndex:0,xMm:0,yMm:0,angleDeg,mirrorX,mirrorY,
-        ...(sheetIndex===undefined?{}:{sheetIndex})}],
+      settings:{...DEFAULT_SETTINGS,materialWidthMm:10,clearanceMm:0,startCorner:'right-bottom'}};
+    const raw:Result={documentRevision:1,solverRevision:'test',seed:'42',elapsedSeconds:1,usedLengthMm:8,
+      placements:[{partId:part.id,copyIndex:0,xMm:0,yMm:0,angleDeg,mirrorX,mirrorY}],
       validation:{status:'pending',overlapAreaMm2:0,maxBoundaryViolationMm:0,minClearanceMm:null,errors:[]}};
-    const packed=packResultIntoSheets(doc,raw),corners=worldParts(doc,packed)[0].outer;
+    const packed=orientToStartCorner(doc,raw),corners=worldParts(doc,packed)[0].outer;
     expect(Math.max(...corners.map(([x])=>x))).toBeCloseTo(10,6);
     expect(Math.min(...corners.map(([,y])=>y))).toBeCloseTo(0,6);
     expect(validate(doc,packed).status).toBe('passed');
+  });
+  it('rejects unknown placement parts and missing roll length during corner orientation',()=>{
+    const {doc,result}=fixture();
+    expect(()=>orientToStartCorner(doc,{...result,placements:[{...result.placements[0],partId:'missing'}]}))
+      .toThrow('Yerleşimde bilinmeyen parça bulundu.');
+    expect(()=>orientToStartCorner(doc,{...result,usedLengthMm:0}))
+      .toThrow('Yerleşim uzunluğu bulunamadı.');
   });
   it('rejects self-crossing contours and invalid holes',()=>{
     expect(()=>normalizeRing([[0,0],[2,2],[0,2],[2,0]])).toThrow();
@@ -210,13 +183,13 @@ it('does not enlarge the collision envelope for a contained DXF detail',()=>{
 });
 
 
-it('normalizes Sparrow virtual edge padding before fixed-sheet width validation',()=>{
+it('normalizes Sparrow virtual edge padding before roll-width validation',()=>{
   const part={...newPart([[0,0],[100,0],[100,10],[0,10]]),id:'edge-buffer',quantity:1};
-  const doc:Document={name:'edge-buffer',parts:[part],settings:{...DEFAULT_SETTINGS,materialType:'sheet',materialWidthMm:100,materialLengthMm:50,clearanceMm:.3,startCorner:'right-bottom'}};
+  const doc:Document={name:'edge-buffer',parts:[part],settings:{...DEFAULT_SETTINGS,materialWidthMm:100,clearanceMm:.3,startCorner:'right-bottom'}};
   const result:Result={documentRevision:1,solverRevision:'test',seed:'1',elapsedSeconds:0,usedLengthMm:20,
     placements:[{partId:part.id,copyIndex:0,xMm:.31,yMm:1,angleDeg:0}],
     validation:{status:'pending',overlapAreaMm2:0,maxBoundaryViolationMm:0,minClearanceMm:null,errors:[]}};
-  const packed=packResultIntoSheets(doc,result);
+  const packed=orientToStartCorner(doc,result);
   expect(packed.placements[0].xMm).toBeCloseTo(0,8);
   expect(validate(doc,packed).status).toBe('passed');
 });
@@ -227,104 +200,50 @@ it('does not use part clearance as a material-edge margin',()=>{
   const result:Result={documentRevision:1,solverRevision:'test',seed:'1',elapsedSeconds:0,usedLengthMm:1,
     placements:[{partId:part.id,copyIndex:0,xMm:0,yMm:0,angleDeg:0}],
     validation:{status:'pending',overlapAreaMm2:0,maxBoundaryViolationMm:0,minClearanceMm:null,errors:[]}};
-  const packed=packResultIntoSheets(doc,result);
+  const packed=orientToStartCorner(doc,result);
   expect(validate(doc,packed).status).toBe('passed');
   expect(worldParts(doc,packed)[0].outer).toEqual([[0,0],[1,0],[1,1],[0,1]]);
-});
-
-it('allows a sheet edge fit when part clearance is nonzero',()=>{
-  const part={...newPart([[0,0],[1,0],[1,1],[0,1]]),id:'sheet-edge',quantity:1};
-  const doc:Document={name:'sheet-edge-fit',parts:[part],settings:{...DEFAULT_SETTINGS,materialType:'sheet',materialWidthMm:1,materialLengthMm:1,clearanceMm:.3,startCorner:'right-bottom'}};
-  const result:Result={documentRevision:1,solverRevision:'test',seed:'1',elapsedSeconds:0,usedLengthMm:1,
-    placements:[{partId:part.id,copyIndex:0,xMm:0,yMm:0,angleDeg:0}],
-    validation:{status:'pending',overlapAreaMm2:0,maxBoundaryViolationMm:0,minClearanceMm:null,errors:[]}};
-  const packed=packResultIntoSheets(doc,result);
-  expect(packed.sheetCount).toBe(1);
-  expect(validate(doc,packed).status).toBe('passed');
 });
 
 it('anchors results to the selected visual right-side start corner without reflecting parts',()=>{
   const {doc,result}=fixture();
   doc.settings={...doc.settings,materialWidthMm:10,clearanceMm:1,startCorner:'right-bottom'};
   result.usedLengthMm=10;result.placements=[{partId:'square',copyIndex:0,xMm:2,yMm:3,angleDeg:0},{partId:'square',copyIndex:1,xMm:4,yMm:5,angleDeg:0}];
-  const bottom=packResultIntoSheets(doc,result);
+  const bottom=orientToStartCorner(doc,result);
   const bottomWorld=worldParts(doc,bottom);
   expect(Math.max(...bottomWorld.flatMap(part=>part.outer.map(point=>point[0])))).toBeCloseTo(10);
   // The workspace flips SVG Y, so manufacturing y=0 is the visible bottom edge.
   expect(Math.min(...bottomWorld.flatMap(part=>part.outer.map(point=>point[1])))).toBeCloseTo(0);
   doc.settings.startCorner='right-top';
-  const top=packResultIntoSheets(doc,result);
+  const top=orientToStartCorner(doc,result);
   expect(Math.max(...worldParts(doc,top).flatMap(part=>part.outer.map(point=>point[1])))).toBeCloseTo(10);
 });
 
-it('preserves Sparrow-assigned plate numbers without re-packing them',()=>{
-  const part={...newPart([[0,0],[4,0],[4,4],[0,4]]),id:'assigned',quantity:2};
-  const doc:Document={name:'assigned-sheets',parts:[part],settings:{...DEFAULT_SETTINGS,materialType:'sheet',materialWidthMm:10,materialLengthMm:8,clearanceMm:0,startCorner:'right-top'}};
-  const result:Result={documentRevision:1,solverRevision:'test',seed:'1',elapsedSeconds:1,usedLengthMm:16,sheetCount:2,
-    placements:[{partId:part.id,copyIndex:0,xMm:0,yMm:0,angleDeg:0,sheetIndex:0},{partId:part.id,copyIndex:1,xMm:0,yMm:0,angleDeg:0,sheetIndex:1}],
+it('rejects aggregate used length beyond 100000 mm on a single roll',()=>{
+  const part={...newPart([[0,0],[1,0],[1,1],[0,1]]),id:'long-roll',quantity:2};
+  const doc:Document={name:'long-roll',parts:[part],settings:{...DEFAULT_SETTINGS,materialWidthMm:1,clearanceMm:0}};
+  const result:Result={documentRevision:1,solverRevision:'test',seed:'1',elapsedSeconds:0,usedLengthMm:200000,
+    placements:[{partId:part.id,copyIndex:0,xMm:0,yMm:0,angleDeg:0},{partId:part.id,copyIndex:1,xMm:0,yMm:1000,angleDeg:0}],
     validation:{status:'pending',overlapAreaMm2:0,maxBoundaryViolationMm:0,minClearanceMm:null,errors:[]}};
-  const packed=packResultIntoSheets(doc,result);
-  expect(packed.sheetCount).toBe(2);
-  expect(packed.placements.map(p=>p.sheetIndex)).toEqual([0,1]);
-  expect(validate(doc,packed).status).toBe('passed');
+  expect(validate(doc,result).errors.join(' ')).toContain('100,000 mm');
 });
 
-it.each(['right-top','right-bottom'] as const)('measures the full-width remnant using only the last plate (%s)',startCorner=>{
-  const tall={...newPart([[0,0],[4,0],[4,7],[0,7]]),id:'tall',quantity:1};
-  const short={...newPart([[0,0],[4,0],[4,3],[0,3]]),id:'short',quantity:1};
-  const doc:Document={name:'last-sheet-remnant',parts:[tall,short],settings:{
-    ...DEFAULT_SETTINGS,materialType:'sheet',materialWidthMm:10,materialLengthMm:8,startCorner,
-  }};
-  const result:Result={documentRevision:1,solverRevision:'test',seed:'1',elapsedSeconds:0,usedLengthMm:16,sheetCount:2,
-    placements:[
-      {partId:short.id,copyIndex:0,xMm:0,yMm:0,angleDeg:0,sheetIndex:1},
-      {partId:tall.id,copyIndex:0,xMm:0,yMm:0,angleDeg:0,sheetIndex:0},
-    ],
-    validation:{status:'pending',overlapAreaMm2:0,maxBoundaryViolationMm:0,minClearanceMm:null,errors:[]}};
-  expect(validate(doc,packResultIntoSheets(doc,result))).toMatchObject({
-    status:'passed',lastSheetRemnantLengthMm:5,
-  });
-});
-
-it('accepts aggregate used length beyond 100000 mm across valid separate sheets',()=>{
-  const part={...newPart([[0,0],[1,0],[1,1],[0,1]]),id:'long-sheets',quantity:2};
-  const doc:Document={name:'long-sheets',parts:[part],settings:{...DEFAULT_SETTINGS,materialType:'sheet',materialWidthMm:1,materialLengthMm:100000,clearanceMm:0}};
-  const result:Result={documentRevision:1,solverRevision:'test',seed:'1',elapsedSeconds:0,usedLengthMm:200000,sheetCount:2,
-    placements:[{partId:part.id,copyIndex:0,xMm:0,yMm:0,angleDeg:0,sheetIndex:0},{partId:part.id,copyIndex:1,xMm:0,yMm:0,angleDeg:0,sheetIndex:1}],
-    validation:{status:'pending',overlapAreaMm2:0,maxBoundaryViolationMm:0,minClearanceMm:null,errors:[]}};
-  expect(validate(doc,result).status).toBe('passed');
-});
-
-it('sheet splitting preserves Sparrow band order instead of re-nesting',()=>{
-  const heights=[6,6,4,4];
-  const parts=heights.map((height,index)=>({...newPart([[0,0],[1,0],[1,height],[0,height]]),id:`p${index}`,name:`p${index}`,quantity:1}));
-  const doc:Document={name:'sheets',parts,settings:{...DEFAULT_SETTINGS,materialType:'sheet',materialWidthMm:20,materialLengthMm:10,clearanceMm:0,startCorner:'right-top'}};
-  const starts=[0,7,14,19];
-  const result:Result={documentRevision:1,solverRevision:'test',seed:'1',elapsedSeconds:1,usedLengthMm:23,
-    placements:parts.map((part,index)=>({partId:part.id,copyIndex:0,xMm:index*2,yMm:starts[index],angleDeg:0})),
-    validation:{status:'pending',overlapAreaMm2:0,maxBoundaryViolationMm:0,minClearanceMm:null,errors:[]}};
-  const packed=packResultIntoSheets(doc,result);
-  expect(packed.sheetCount).toBe(3);
-  expect(validate(doc,packed).status).toBe('passed');
-});
-
-
-it('accepts sub-0.01 mm sheet-length overshoot consistently with independent validation',()=>{
-  const part={...newPart([[0,0],[1,0],[1,1.005],[0,1.005]]),id:'near-exact-sheet-fit',quantity:1};
-  const doc:Document={name:'near-exact-sheet-fit',parts:[part],settings:{...DEFAULT_SETTINGS,materialType:'sheet',materialWidthMm:2,materialLengthMm:1,clearanceMm:0,startCorner:'right-bottom'}};
+it('accepts sub-0.01 mm roll-length overshoot consistently with independent validation',()=>{
+  const part={...newPart([[0,0],[1,0],[1,1.005],[0,1.005]]),id:'near-exact-fit',quantity:1};
+  const doc:Document={name:'near-exact-fit',parts:[part],settings:{...DEFAULT_SETTINGS,materialWidthMm:2,clearanceMm:0,startCorner:'right-bottom'}};
   const result:Result={documentRevision:1,solverRevision:'test',seed:'1',elapsedSeconds:0,usedLengthMm:1,
     placements:[{partId:part.id,copyIndex:0,xMm:0,yMm:0,angleDeg:0}],
     validation:{status:'pending',overlapAreaMm2:0,maxBoundaryViolationMm:0,minClearanceMm:null,errors:[]}};
-  const packed=packResultIntoSheets(doc,result);
-  expect(packed.sheetCount).toBe(1);
-  expect(validate(doc,packed).status).toBe('passed');
+  expect(validate(doc,orientToStartCorner(doc,result)).status).toBe('passed');
 });
 
-it('still rejects a part that exceeds the sheet-length tolerance',()=>{
-  const part={...newPart([[0,0],[1,0],[1,1.02],[0,1.02]]),id:'oversized-sheet-fit',quantity:1};
-  const doc:Document={name:'oversized-sheet-fit',parts:[part],settings:{...DEFAULT_SETTINGS,materialType:'sheet',materialWidthMm:2,materialLengthMm:1,clearanceMm:0}};
+it('rejects a part that exceeds the roll-length tolerance',()=>{
+  const part={...newPart([[0,0],[1,0],[1,1.02],[0,1.02]]),id:'oversized-fit',quantity:1};
+  const doc:Document={name:'oversized-fit',parts:[part],settings:{...DEFAULT_SETTINGS,materialWidthMm:2,clearanceMm:0,startCorner:'right-bottom'}};
   const result:Result={documentRevision:1,solverRevision:'test',seed:'1',elapsedSeconds:0,usedLengthMm:1,
     placements:[{partId:part.id,copyIndex:0,xMm:0,yMm:0,angleDeg:0}],
     validation:{status:'pending',overlapAreaMm2:0,maxBoundaryViolationMm:0,minClearanceMm:null,errors:[]}};
-  expect(()=>packResultIntoSheets(doc,result)).toThrow('Part seçilen plaka uzunluğuna sığmıyor.');
+  const checked=validate(doc,orientToStartCorner(doc,result));
+  expect(checked.status).toBe('failed');
+  expect(checked.errors.join(' ')).toContain('Material boundary exceeded');
 });

@@ -22,7 +22,7 @@ type PendingCandidate={candidate:Candidate;result:Result};
 type ValidationReply={type:'validated-candidate';runId:number;documentRevision:number;sequence:number;result?:Result;error?:string};
 type Run={id:number;revision:number;doc:Document;seed:string;requestedAt:number;solver?:Worker;preview:Worker;validator:Worker;
   latest?:Candidate;previewActive?:{candidate:Candidate;result:Result};frame?:LiveFrame;previewSequence:number;previewError?:string;
-  best?:Result;bestSheetSolverLength?:number;ended?:'Complete'|'Stopped'|'Error';startedAt?:number;watchdog:ReturnType<typeof setTimeout>;deadline?:ReturnType<typeof setTimeout>;
+  best?:Result;ended?:'Complete'|'Stopped'|'Error';startedAt?:number;watchdog:ReturnType<typeof setTimeout>;deadline?:ReturnType<typeof setTimeout>;
   deadlineAtEpochMs?:number;visibilityHandler?:()=>void;lastPaintAt?:number;lastPreviewAt?:number;renderIntervalMs:number;
   checking?:PendingCandidate;pending:PendingCandidate[];finalizing?:boolean;validationTimeout?:ReturnType<typeof setTimeout>;
   diagnostics:Diagnostics};
@@ -85,7 +85,7 @@ export function createWorkerNestingEngine() {
           setResult(r.best);setLive(r.frame);setLiveError(r.previewError??'');
           if(!r.ended)setElapsed((now-r.requestedAt)/1000);
         }
-        // One live preview at a time; heavy sheet packing and clipping take place
+        // One live preview at a time; heavy orientation and clipping take place
         // inside geometry.worker rather than blocking the UI thread.
         if(r.latest&&!r.previewActive&&!r.previewError&&r.latest.sequence>r.previewSequence
           &&now-(r.lastPreviewAt??0)>=r.renderIntervalMs) {
@@ -187,17 +187,10 @@ export function createWorkerNestingEngine() {
         const packed=data.result,checked=packed.validation;
         if(entry){entry.validation=checked.status;entry.errors=checked.status==='passed'?undefined:checked.errors;}
         if(checked.status==='passed'){
-          const selection=selectBestNestingResult({
-            materialType:doc.settings.materialType,
-            best:r.best,
-            bestSheetSolverLength:r.bestSheetSolverLength,
-            candidate:packed,
-            candidateSolverLength:candidate.solution.strip_width,
-          });
+          const selection=selectBestNestingResult({best:r.best,candidate:packed});
           if(selection.accepted){
             startup.firstValidMs??=performance.now()-requestedAt;
             r.best=selection.best;
-            r.bestSheetSolverLength=selection.bestSheetSolverLength;
           }
         }
       }
@@ -236,7 +229,7 @@ export function createWorkerNestingEngine() {
             const entry:Timing={phase:r.diagnostics.phases?.at(-1)?.phase,sequence:data.sequence,
               elapsedMs:data.elapsedMs,lengthMm:data.solution.strip_width,validation:'pending'};
             r.diagnostics.history.push(entry);
-            if(doc.settings.materialType!=='sheet'&&r.best&&data.solution.strip_width>r.best.usedLengthMm+1e-6){
+            if(r.best&&data.solution.strip_width>r.best.usedLengthMm+1e-6){
               entry.validation='skipped';break;
             }
             let next:PendingCandidate;

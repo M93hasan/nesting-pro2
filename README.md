@@ -6,7 +6,7 @@
 
 ### Web tabanlı DXF nesting ve üretim hazırlık sistemi
 
-**Rulo ve plaka malzemelerde düzensiz parçaları gerçek geometrileriyle yerleştirir, üretim ölçülerini korur ve DXF çıktısını üretime hazırlar.**
+**Rulo malzemede düzensiz parçaları gerçek geometrileriyle yerleştirir, üretim ölçülerini korur ve DXF çıktısını üretime hazırlar.**
 
 [![Version](https://img.shields.io/github/package-json/v/M93hasan/nesting?filename=web%2Fpackage.json&style=flat-square)](web/package.json)
 [![React](https://img.shields.io/badge/React-19-20232a?style=flat-square&logo=react)](https://react.dev/)
@@ -26,10 +26,9 @@
 
 Amaç yalnızca parçaları bir yüzeye sığdırmak değildir. Serula; gerçek DXF geometrisini, iç boşlukları, dönüş izinlerini, malzeme sınırlarını, parça aralığını ve üretim yönünü koruyarak mümkün olduğunca verimli bir yerleşim üretmeye çalışır.
 
-Uygulama iki temel malzeme tipini destekler:
+Uygulama rulo malzeme yerleşimini destekler:
 
-- **Rulo:** Sabit genişlik, optimize edilen kullanılan uzunluk.
-- **Plaka:** Sabit genişlik × uzunluk, gerektiğinde Plaka 1, Plaka 2, Plaka 3… şeklinde çoklu plaka.
+- **Rulo:** Sabit genişlik, Sparrow/Jagua ile optimize edilen kullanılan uzunluk.
 
 Varsayılan üretim ayarları:
 
@@ -113,9 +112,9 @@ Sonuç geometrisi seçilen görsel başlangıç köşesine göre konumlandırıl
 
 ---
 
-## Rulo modu
+## Rulo yerleşimi
 
-Rulo modunda kullanıcı malzeme genişliğini belirler. Sparrow bu genişlik içerisinde parçaları yerleştirir ve kullanılan rulo uzunluğunu azaltmaya çalışır.
+Kullanıcı malzeme genişliğini belirler. Sparrow bu genişlik içerisinde parçaları yerleştirir ve kullanılan rulo uzunluğunu azaltmaya çalışır.
 
 Örnek:
 
@@ -124,75 +123,23 @@ Genişlik: 1400 mm
 Uzunluk: nesting sonucuna göre değişir
 ```
 
-Rulo DXF dışa aktarma davranışı, plaka modundaki çoklu plaka düzeninden bağımsızdır.
-
----
-
-## Plaka modu
-
-Plaka modunda hem genişlik hem uzunluk sabittir.
-
-Örnek:
-
-```text
-1400 × 2000 mm
-```
-
-Birinci plakaya bütün parçalar sığmıyorsa Serula kalan kopyaları **aynı Sparrow/Jagua motoruyla** sonraki fiziksel plakada yeniden çözer:
-
-```text
-Plaka 1 → sığan parçalar
-Plaka 2 → kalan parçalar
-Plaka 3 → hâlâ kalan parçalar
-...
-```
-
-Serula plaka modunda ikinci bir shelf/grid nesting algoritmasına geçmez. Her fiziksel plakanın gerçek yerleşimi Sparrow tarafından üretilir; Serula çoklu plaka orkestrasyonunu ve plaka sınırı kontrolünü yönetir.
-
-Bu yaklaşım, upstream Sparrow'un doğal olarak bir **irregular strip packing** çözücüsü olması nedeniyle çoklu fiziksel plaka davranışını uygulama katmanında koordine eder.
-
 ---
 
 ## DXF dışa aktarma
 
 Üretim çıktısı **DXF** olarak alınır ve CorelDRAW gibi CAD/vektör uygulamalarında kullanılmak üzere hazırlanır.
 
-### Tek plaka
-
-Tek plaka varsa mevcut yerleşim koordinatları korunur.
-
-### Çoklu plaka
-
-Birden fazla plaka varsa çıktı yine **tek bir DXF dosyasıdır**.
-
-Plakaların içindeki Sparrow/Jagua yerleşimi kesinlikle değiştirilmez. Yalnızca dışa aktarım sırasında her plakanın gerçek çizim geometrisine yatay X ofseti uygulanır.
-
-Plakalar arasında sabit **50 mm** boşluk bulunur.
-
-1400 mm genişlik örneği:
-
-```text
-Plaka 1 başlangıcı: X = 0 mm
-Plaka 2 başlangıcı: X = 1450 mm
-Plaka 3 başlangıcı: X = 2900 mm
-```
-
-Genel kural:
-
-```text
-X ofseti = plakaIndex × (malzemeGenişliği + 50 mm)
-```
+Yerleşimdeki parça koordinatları, dönüş açıları, ölçek ve gerçek ölçüler korunur. DXF içine malzeme çerçevesi veya ek dikdörtgen/kutu çizilmez; yalnızca gerçek üretim geometrisi dışa aktarılır.
 
 Önemli:
 
-- DXF içine plaka çerçevesi eklenmez.
+- Malzeme çerçevesi eklenmez.
 - Ek dikdörtgen/kutu çizilmez.
 - Yalnızca gerçek üretim geometrisi dışa aktarılır.
-- Parçaların plaka içindeki göreli X/Y konumu korunur.
+- Parçaların malzeme içindeki X/Y konumu korunur.
 - Dönüş açısı korunur.
 - Ölçek ve gerçek ölçü korunur.
-- İç boşluk ve bağlı detay geometrileri aynı ofsetle taşınır.
-- Rulo modu bu davranıştan etkilenmez.
+- İç boşluk ve bağlı detay geometrileri korunur.
 
 ---
 
@@ -221,8 +168,7 @@ Başlıca işlevler:
 - Parça seçme, taşıma, silme ve çoğaltma
 - Seçili kopyaya derece yazarak yön verme, fareyle/tuşlarla sağ-sol döndürme ve yatay/dikey aynalama
 - Rotasyon kuralı seçme
-- Rulo / Plaka seçimi
-- Malzeme genişliği ve plaka uzunluğu girişi
+- Malzeme genişliği girişi
 - Parça aralığı ayarı
 - Sağ alt / sağ üst başlangıç yönü
 - Otomatik nesting
@@ -254,7 +200,7 @@ Bu kayıt son geçerli çalışma durumunu saklar:
 - Orijinal DXF kaynak entity bilgileri
 - İç boşluklar ve bağlı detay geometrileri
 - İzin verilen dönüşler
-- Malzeme tipi ve ölçüleri
+- Malzeme genişliği
 - Parça aralığı ve başlangıç yönü
 - Kopya konumları / yerleşim
 - Geçerli nesting sonucu
@@ -378,7 +324,7 @@ nesting/
     ├── src/
     │   ├── components/      UI bileşenleri
     │   ├── export/          DXF dışa aktarma
-    │   ├── geometry/        Geometri ve çoklu plaka işlemleri
+    │   ├── geometry/        Geometri ve yerleşim doğrulama işlemleri
     │   ├── import/          DXF / SVG / proje içe aktarma
     │   ├── storage/         Tarayıcı proje kurtarma
     │   ├── workers/         Solver ve geometri worker'ları
@@ -465,7 +411,7 @@ Serula'da değişiklik yapılırken şu kurallar korunmalıdır:
 
 - Üretim geometrisi ve ölçüleri bozulmamalıdır.
 - Sparrow/Jagua yerleşiminin yerine ayrı bir gizli nesting algoritması konulmamalıdır.
-- Plaka ve rulo davranışları açık biçimde ayrılmalıdır.
+- Rulo malzeme sınırları ve kullanılan uzunluk doğrulanmalıdır.
 - Geçersiz DXF geometrisi kullanıcıdan saklanmamalıdır.
 - Export, ekrandaki doğrulanmış yerleşimi temsil etmelidir.
 - CorelDRAW uyumluluğu üretim gereksinimi olarak korunmalıdır.
@@ -506,7 +452,7 @@ Sparrow ve diğer Rust/WASM bağımlılıklarının kesin sürüm ve revizyonlar
 
 ### Serula Nesting Pro
 
-**DXF nesting · Rulo ve plaka · Sparrow/Jagua · Üretim DXF**
+**DXF nesting · Rulo · Sparrow/Jagua · Üretim DXF**
 
 [Uygulamayı Aç](https://serula.site/) · [Admin Paneli](https://serula.site/admin)
 

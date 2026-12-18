@@ -15,13 +15,9 @@ export function candidateResult(doc:Document,candidate:Candidate,seed:string):Re
       // solverInput transposes the solver geometry. Swap the translation axes
       // back and invert the solver rotation so the original DXF orientation is
       // preserved while nesting advances down the material length.
-      const rawY=p.transformation.translation[0],sheetLength=doc.settings.materialLengthMm;
-      const sheetIndex=doc.settings.materialType==='sheet'&&candidate.report==='SheetFeas'&&sheetLength
-        ? Math.max(0,Math.floor((rawY+1e-7)/sheetLength)) : undefined;
-      const yMm=sheetIndex===undefined?rawY:rawY-sheetIndex*sheetLength!;
+      const yMm=p.transformation.translation[0];
       return {partId,copyIndex,xMm:p.transformation.translation[1],yMm,angleDeg:-p.transformation.rotation,
         ...(original?.mirrorX?{mirrorX:true}:{}),...(original?.mirrorY?{mirrorY:true}:{}),
-        ...(original?.orientationLocked?{orientationLocked:true}:{}),
-        ...(sheetIndex===undefined?{}:{sheetIndex})};
+        ...(original?.orientationLocked?{orientationLocked:true}:{})};
     }), validation:{status:'pending',overlapAreaMm2:0,maxBoundaryViolationMm:0,minClearanceMm:null,errors:[]}};
 }

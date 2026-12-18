@@ -9,11 +9,10 @@ const part=(quantity:number)=>({
 });
 const doc:Document={name:'d',parts:[part(2)],settings:{...DEFAULT_SETTINGS,materialWidthMm:100,clearanceMm:1}};
 
-test('settings validation preserves roll and sheet manufacturing boundaries',()=>{
+test('settings validation preserves roll material boundaries',()=>{
   expect(hasInvalidNestingSettings(doc,true)).toBe(false);
   expect(hasInvalidNestingSettings(doc,false)).toBe(true);
-  expect(hasInvalidNestingSettings({...doc,settings:{...doc.settings,materialType:'sheet'}},true)).toBe(true);
-  expect(hasInvalidNestingSettings({...doc,settings:{...doc.settings,materialType:'sheet',materialLengthMm:200}},true)).toBe(false);
+  expect(hasInvalidNestingSettings({...doc,settings:{...doc.settings,materialWidthMm:0}},true)).toBe(true);
   expect(hasInvalidNestingSettings({...doc,settings:{...doc.settings,clearanceMm:100}},true)).toBe(true);
   expect(hasInvalidNestingSettings({...doc,parts:[part(501)]},true)).toBe(true);
 });

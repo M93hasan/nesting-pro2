@@ -5,7 +5,7 @@ import {initSync,run as wasmRun} from '../wasm/pkg/sparrow_web';
 import {importDXF} from '../src/import/dxf';
 import {solverInput} from '../src/import/sparrow';
 import {candidateResult} from '../src/workers/useSolver';
-import {packResultIntoSheets} from '../src/geometry/multiSheet';
+import {orientToStartCorner} from '../src/geometry/orientToStartCorner';
 import {netArea,validate,worldParts} from '../src/geometry/validate';
 import {exportDXF} from '../src/export/dxf';
 import {bounds} from '../src/geometry/normalize';
@@ -104,7 +104,7 @@ it('measures genuine WASM waste across three seeds and two DXF part orders',()=>
     expect(review.issues??[]).toEqual([]);
     expect(review.document.parts).toHaveLength(4);
     const doc:Document={...review.document,name:'QA-'+order,
-      settings:{...DEFAULT_SETTINGS,materialType:'roll',materialWidthMm:80,clearanceMm:1,solverPreset:'fast',timeLimitSeconds:10},
+      settings:{...DEFAULT_SETTINGS,materialWidthMm:80,clearanceMm:1,solverPreset:'fast',timeLimitSeconds:10},
       parts:review.document.parts.map(part=>({...part,rotations:{kind:'discrete' as const,degrees:[0,180]}}))};
     const input=solverInput(doc);
     const netAreaMm2=doc.parts.reduce((total,part)=>total+netArea(part)*part.quantity,0);
@@ -120,7 +120,7 @@ it('measures genuine WASM waste across three seeds and two DXF part orders',()=>
         if(raw.solution?.layout?.placed_items?.length!==4)return;
         try{
           const candidate={...raw,documentRevision:1,sequence:reported} as Candidate;
-          const result=packResultIntoSheets(doc,candidateResult(doc,candidate,seed));
+          const result=orientToStartCorner(doc,candidateResult(doc,candidate,seed));
           if(validate(doc,result).status!=='passed')return;
           firstValidMs??=performance.now()-before;
           if(!best||result.usedLengthMm<best.usedLengthMm)best=result;
