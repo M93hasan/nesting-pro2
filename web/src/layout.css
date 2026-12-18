@@ -1308,3 +1308,163 @@ html[dir=rtl] .glass-glider{left:auto;right:3px;transform:translateX(calc(var(--
   :root #root .about-bridge > a.serula-bridge-download:hover svg,
   :root #root .about-bridge > a.serula-bridge-download:hover span {transform:none}
 }
+
+
+/* ==== Structural layout rules preserved for Tema 2027 / single theme file ==== */
+/* Structural layout preserved from web/src/shadcn-dashboard.css (theme tokens live in theme/theme.css). */
+:root #root .admin-page.shadcn-dashboard .admin-topbar{min-height:68px; gap:22px}
+#root .admin-page.shadcn-dashboard .admin-brand{flex:none; gap:10px}
+#root .admin-page.shadcn-dashboard .sd-breadcrumb{display:flex; align-items:center; gap:9px; min-width:0; margin-right:auto}
+#root .admin-page.shadcn-dashboard .sd-breadcrumb strong{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+#root .admin-page.shadcn-dashboard .admin-top-actions{flex-wrap:wrap; justify-content:flex-end}
+#root .admin-page.shadcn-dashboard .admin-workspace-link{display:inline-flex; align-items:center; justify-content:center; min-height:36px}
+:root #root .admin-page.shadcn-dashboard:not(.admin-mobile-page) .admin-shell{max-width:none; margin:0; gap:0}
+:root #root .admin-page.shadcn-dashboard:not(.admin-mobile-page) .admin-sidebar{margin:0; top:68px; padding:18px 10px 14px; gap:10px}
+#root .admin-page.shadcn-dashboard .sd-sidebar-caption{padding:8px 12px 6px}
+#root .admin-page.shadcn-dashboard .admin-sidebar nav{gap:3px}
+:root #root .admin-page.shadcn-dashboard .admin-sidebar nav button{display:flex; align-items:center; justify-content:flex-start; gap:10px; min-height:42px; min-width:0; padding:9px 11px; text-align:left; white-space:normal; transform:none}
+:root #root .admin-page.shadcn-dashboard .admin-sidebar nav button>.sd-nav-icon{display:grid; place-items:center; flex:0 0 25px; width:25px; height:25px}
+:root #root .admin-page.shadcn-dashboard .admin-sidebar nav button>.sd-nav-label{flex:1; width:auto; min-width:0; text-align:left}
+#root .admin-page.shadcn-dashboard .admin-main{min-width:0; max-width:1680px}
+#root .admin-page.shadcn-dashboard .admin-heading{align-items:center}
+#root .admin-page.shadcn-dashboard .admin-connection{display:inline-flex; align-items:center; gap:7px; padding:7px 10px; white-space:nowrap}
+#root .admin-page.shadcn-dashboard .admin-metric:hover{transform:none}
+@media(max-width:1000px){
+#root .admin-page.shadcn-dashboard .sd-sidebar-caption{display:none}
+:root #root .admin-page.shadcn-dashboard:not(.admin-mobile-page) .admin-sidebar{position:relative; top:auto; height:auto; max-height:none; padding:9px 12px}
+#root .admin-page.shadcn-dashboard .admin-sidebar nav button{white-space:nowrap}
+}
+@media(max-width:699px){
+#root .admin-page.shadcn-dashboard .sd-breadcrumb{display:none}
+#root .admin-page.shadcn-dashboard .admin-brand span{display:none}
+#root .admin-page.shadcn-dashboard .admin-heading{align-items:flex-start}
+}
+#root .auth-screen.shadcn-auth .auth-tabs{padding:4px}
+#root .admin-page.shadcn-dashboard .sd-user-toolbar{display:grid; grid-template-columns:minmax(210px,1fr) repeat(3,minmax(130px,158px)); gap:10px; align-items:end; margin-bottom:12px}
+#root .admin-page.shadcn-dashboard .sd-search-field{display:flex; align-items:center; gap:9px; min-height:42px; padding:0 12px}
+#root .admin-page.shadcn-dashboard .sd-search-field svg{flex:none}
+#root .admin-page.shadcn-dashboard .sd-search-field input{flex:1; min-width:0; width:100%; min-height:40px; padding:6px 0}
+#root .admin-page.shadcn-dashboard .sd-select-field{display:grid; gap:4px; min-width:0}
+#root .admin-page.shadcn-dashboard .sd-select-field span{margin:0}
+#root .admin-page.shadcn-dashboard .sd-select-field select{width:100%; min-width:0; min-height:42px; padding:8px 9px}
+#root .admin-page.shadcn-dashboard .sd-user-summary{display:flex; align-items:center; flex-wrap:wrap; gap:10px; padding:4px 0 14px}
+#root .admin-page.shadcn-dashboard .sd-user-online{display:inline-flex; align-items:center; gap:5px; padding:4px 9px}
+#root .admin-page.shadcn-dashboard .sd-user-online i{width:7px; height:7px}
+#root .admin-page.shadcn-dashboard .sd-user-summary>button{margin-left:auto; min-height:28px; padding:4px 9px}
+#root .admin-page.shadcn-dashboard .sd-user-status{display:inline-flex; align-items:center; justify-content:center; justify-self:start; width:max-content; padding:3px 8px; white-space:nowrap}
+@media(max-width:1150px){
+#root .admin-page.shadcn-dashboard .sd-user-toolbar{grid-template-columns:repeat(3,minmax(0,1fr))}
+#root .admin-page.shadcn-dashboard .sd-search-field{grid-column:1/-1}
+}
+@media(max-width:720px){
+#root .admin-page.shadcn-dashboard .sd-user-toolbar{grid-template-columns:minmax(0,1fr)}
+#root .admin-page.shadcn-dashboard .sd-search-field{grid-column:auto}
+#root .admin-page.shadcn-dashboard .sd-user-summary>button{margin-left:0}
+}
+#root .admin-page.shadcn-dashboard .sd-activity-list{list-style:none; padding:0; margin:0; display:grid}
+#root .admin-page.shadcn-dashboard .sd-activity-list li{display:grid; grid-template-columns:12px minmax(0,1fr) auto; align-items:center; gap:12px; padding:13px 0}
+#root .admin-page.shadcn-dashboard .sd-activity-marker{display:block; width:9px; height:9px}
+#root .admin-page.shadcn-dashboard .sd-activity-list li>div{display:grid; gap:3px; min-width:0}
+#root .admin-page.shadcn-dashboard .sd-activity-list strong{overflow-wrap:anywhere}
+#root .admin-page.shadcn-dashboard .sd-activity-list small{overflow-wrap:anywhere}
+#root .admin-page.shadcn-dashboard .sd-activity-list time{text-align:right; max-width:135px}
+#root .admin-page.shadcn-dashboard .admin-settings-grid{padding:18px; gap:18px}
+#root .admin-page.shadcn-dashboard .admin-settings-grid>label{display:grid; align-content:start; gap:8px; min-width:0}
+#root .admin-page.shadcn-dashboard .admin-settings-grid :is(input,select){width:100%; min-width:0; min-height:43px}
+#root .admin-page.shadcn-dashboard .admin-save-row{margin-top:18px; padding-top:18px}
+#root .admin-page.shadcn-dashboard .admin-save-row>.primary{min-height:40px; padding:9px 16px}
+#root .admin-page.shadcn-dashboard .admin-support-box{align-items:center}
+#root .admin-page.shadcn-dashboard .admin-selected-user{display:flex; flex-wrap:wrap; gap:10px}
+#root .admin-page.shadcn-dashboard .admin-chat-card .admin-chat-compose textarea{min-height:96px; resize:vertical}
+@media(max-width:720px){
+#root .admin-page.shadcn-dashboard .sd-activity-list li{grid-template-columns:12px minmax(0,1fr)}
+#root .admin-page.shadcn-dashboard .sd-activity-list time{grid-column:2; text-align:left; max-width:none}
+#root .admin-page.shadcn-dashboard .admin-settings-grid{padding:13px; gap:14px}
+#root .admin-page.shadcn-dashboard .admin-save-row{flex-wrap:wrap}
+}
+#root .admin-page.shadcn-dashboard .sd-registration-card{margin-bottom:16px; min-width:0}
+#root .admin-page.shadcn-dashboard .sd-registration-card .admin-card-head{align-items:center}
+#root .admin-page.shadcn-dashboard .sd-chart-total{padding:7px 11px}
+#root .admin-page.shadcn-dashboard .sd-chart-bars{display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:12px; align-items:stretch; min-width:0; padding:8px 4px 0}
+#root .admin-page.shadcn-dashboard .sd-chart-day{min-width:0; display:flex; flex-direction:column; align-items:center; gap:9px}
+#root .admin-page.shadcn-dashboard .sd-chart-track{position:relative; width:100%; min-height:145px; display:flex; align-items:flex-end; justify-content:center}
+#root .admin-page.shadcn-dashboard .sd-chart-bar{display:block; width:min(100%,54px); min-height:0}
+#root .admin-page.shadcn-dashboard .sd-chart-day small{text-align:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%}
+@media(max-width:720px){
+#root .admin-page.shadcn-dashboard .sd-chart-bars{gap:5px; padding-inline:0}
+#root .admin-page.shadcn-dashboard .sd-chart-track{min-height:110px}
+}
+#root .admin-page.shadcn-dashboard .sd-chart-empty{min-height:156px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:9px; padding:24px; text-align:center}
+#root .admin-page.shadcn-dashboard .sd-attribution{display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:18px 2px 8px; margin-top:20px}
+
+/* Structural layout preserved from web/src/studio-dashboard.css (theme tokens live in theme/theme.css). */
+#root .app.shadcn-studio .project-status{display:inline-flex; align-items:center; gap:6px}
+#root .app.shadcn-studio>.main-workspace>:is(.sidebar,.drawing-panel,.material-panel){min-width:0}
+#root .app.shadcn-studio .series-multiplier>input{text-align:center}
+#root .app.shadcn-studio .material-size-badge, #root .app.shadcn-studio .canvas-tools{isolation:isolate}
+#root .app.shadcn-studio .canvas-hint{max-width:calc(100% - 32px); padding:6px 9px; white-space:normal; overflow-wrap:anywhere}
+#root .app.shadcn-studio .drawing-panel:has(.empty-project) .canvas-hint{display:none}
+@media(max-width:699px){
+#root .app.shadcn-studio .canvas-wrap>.material-size-badge{top:9px; left:12px; max-width:calc(100% - 24px)}
+#root .app.shadcn-studio .canvas-wrap>.canvas-tools{left:10px; right:10px; top:52px; justify-content:flex-end; flex-wrap:nowrap; gap:3px; max-width:calc(100% - 20px)}
+#root .app.shadcn-studio .canvas-tools>button{flex:0 0 auto}
+#root .app.shadcn-studio .cad-snapping{min-width:0}
+#root .app.shadcn-studio .cad-snapping>summary{overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
+#root .app.shadcn-studio .drawing-panel .empty-project{top:62%; padding:14px 16px; width:min(330px,calc(100% - 32px))}
+#root .app.shadcn-studio .drawing-panel .empty-project p{margin:6px 0 10px}
+#root .app.shadcn-studio .drawing-panel .empty-project button{min-height:38px}
+#root .app.shadcn-studio>.statusbar{position:static; bottom:auto}
+}
+
+/* Structural layout preserved from web/src/slate-ambience.css (theme tokens live in theme/theme.css). */
+@media (min-width: 700px){
+#root .app.shadcn-studio #parts-settings .parts-list{padding:5px 7px; max-height:32vh}
+#root .app.shadcn-studio #parts-settings .part-row{gap:5px; margin:2px 0; padding:4px 5px}
+#root .app.shadcn-studio #parts-settings .part-select{gap:6px; padding:2px 0}
+#root .app.shadcn-studio #parts-settings .part-select svg{width:30px; height:32px; padding:2px}
+#root .app.shadcn-studio #parts-settings .part-row>input{width:39px; min-height:32px; padding:3px; text-align:center}
+#root .app.shadcn-studio #parts-settings .part-row>.remove-part{min-width:29px; width:29px; min-height:32px; padding:3px}
+#root .app.shadcn-studio #parts-settings .production-series{margin:3px 8px 6px; padding:5px 8px; gap:3px}
+#root .app.shadcn-studio #parts-settings .series-multiplier{gap:2px; padding:1px 4px}
+#root .app.shadcn-studio #parts-settings .series-multiplier>input{width:32px; min-height:28px; padding:1px 2px}
+#root .app.shadcn-studio #parts-settings .add-shape{padding:7px 10px 4px; gap:6px}
+#root .app.shadcn-studio #parts-settings .add-shape>button{min-height:36px; padding:6px}
+#root .app.shadcn-studio #parts-settings .import-formats{padding:0 10px 4px}
+#root .app.shadcn-studio #parts-settings .history{padding:5px 10px; gap:6px}
+#root .app.shadcn-studio #parts-settings .history>button{min-height:34px; padding:5px}
+#root .app.shadcn-studio #parts-settings .clear-all-parts{margin:3px 10px 8px; width:calc(100% - 20px); min-height:34px; padding:5px}
+#root .app.shadcn-studio #parts-settings .part-properties-disclosure{margin:6px 9px 10px; width:calc(100% - 18px)}
+#root .app.shadcn-studio #parts-settings .part-properties-disclosure>summary{padding:9px 11px}
+}
+
+/* Structural layout preserved from web/src/auth-login-template.css (theme tokens live in theme/theme.css). */
+#root .auth-screen.shadcn-auth.auth-overlay .auth-card.auth-card--serula-login{box-sizing:border-box; width:min(390px, calc(100vw - 28px)); max-height:calc(100dvh - 32px); overflow-y:auto; overscroll-behavior:contain; padding:26px 30px; gap:14px}
+#root .auth-screen.shadcn-auth.auth-overlay .auth-card--serula-login > img{width:42px; height:42px; justify-self:center; object-fit:contain}
+#root .auth-screen.shadcn-auth.auth-overlay .auth-card--serula-login h1{margin:0; text-align:center}
+#root .auth-screen.shadcn-auth.auth-overlay .auth-card--serula-login > p{margin:0; text-align:center}
+#root .auth-screen.shadcn-auth.auth-overlay .auth-card--serula-login label{gap:6px}
+#root .auth-screen.shadcn-auth.auth-overlay .auth-card--serula-login :is(input:not([type=checkbox]):not([type=radio]), select){box-sizing:border-box; width:100%; min-height:44px; padding:11px 15px}
+#root .auth-screen.shadcn-auth.auth-overlay .auth-card--serula-login .auth-tabs{display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:4px}
+#root .auth-screen.shadcn-auth.auth-overlay .auth-card--serula-login .auth-tabs button{min-height:38px; padding:8px 12px}
+#root .auth-screen.shadcn-auth.auth-overlay .auth-card--serula-login .auth-login-form{display:flex; flex-direction:column; gap:15px; margin:0}
+#root .auth-screen.shadcn-auth.auth-overlay .auth-card--serula-login .auth-login-form .auth-login-submit{min-height:44px; margin-top:1px; padding:11px 15px}
+#root .auth-screen.shadcn-auth.auth-overlay .auth-card--serula-login .auth-or{gap:10px}
+#root .auth-screen.shadcn-auth.auth-overlay .auth-card--serula-login .auth-or span{height:1px}
+#root .auth-screen.shadcn-auth.auth-overlay .auth-card--serula-login .auth-google-button{box-sizing:border-box; min-height:44px; padding:10px 15px}
+#root .auth-screen.shadcn-auth.auth-overlay .auth-card--serula-login > small{text-align:center}
+#root .auth-screen.shadcn-auth.auth-overlay .auth-card--serula-login .auth-login-dismiss{min-height:40px; padding:9px 12px}
+@media (max-width: 420px){
+#root .auth-screen.shadcn-auth.auth-overlay{padding:12px}
+#root .auth-screen.shadcn-auth.auth-overlay .auth-card.auth-card--serula-login{width:100%; max-height:calc(100dvh - 24px); padding:19px 20px; gap:12px}
+}
+
+/* Structural layout preserved from web/src/otp-form.css (theme tokens live in theme/theme.css). */
+#root .auth-screen.shadcn-auth .auth-card.serula-otp-form{width:min(340px,calc(100vw - 32px)); min-height:380px; height:auto; display:flex; flex-direction:column; align-items:stretch; gap:12px; padding:25px 20px 18px}
+#root .serula-otp-check{display:grid; place-items:center; margin:0 auto}
+#root .serula-otp-heading{text-align:center}
+#root .serula-otp-description{text-align:center; overflow-wrap:anywhere}
+#root .serula-otp-digits{display:flex; align-items:center; justify-content:center; gap:6px; margin:10px 0 8px; width:100%}
+#root .auth-screen.shadcn-auth .auth-card.serula-otp-form .serula-otp-digit{width:calc((100% - 30px)/6); max-width:42px; min-width:0; height:42px; min-height:42px; padding:0; text-align:center}
+#root .auth-screen.shadcn-auth .auth-card.serula-otp-form :is(.serula-otp-btn1,.serula-otp-btn2){width:100%; min-height:42px; padding:10px 12px}
+#root .auth-screen.shadcn-auth .auth-card.serula-otp-form .serula-otp-back{min-height:32px; padding:4px 8px}
+#root .auth-screen.shadcn-auth .auth-card.serula-otp-form .auth-error{text-align:center}
