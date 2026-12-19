@@ -8,7 +8,7 @@ import {candidateResult} from '../src/workers/useSolver';
 import {validate,worldParts} from '../src/geometry/validate';
 import {exportDXF} from '../src/export/dxf';
 import {exportProject,importProject} from '../src/import/project';
-import {safeFullPlateQuantity} from '../src/geometry/fullPlate';
+import {safeFullPlateQuantities,safeFullPlateQuantity} from '../src/geometry/fullPlate';
 import type {Candidate} from '../src/workers/protocol';
 
 const fixture=():Document=>withDocumentPlacements({
@@ -105,6 +105,20 @@ test('full plate does not delete another type and caps generated copies conserva
   const target={...sheet,parts:sheet.parts.map(part=>part.id==='sole'?{...part,quantity:capacity}:part)};
   expect(target.parts.find(part=>part.id==='other')?.quantity).toBe(2);
   expect(()=>safeFullPlateQuantity({...sheet,settings:{...sheet.settings,materialLengthMm:5}},sheet.parts[0])).toThrow();
+});
+
+test('multiple selected parts fill the plate while keeping their quantity ratio',()=>{
+  const initial=fixture();
+  const a={...newPart([[0,0],[10,0],[10,10],[0,10]],'A'),id:'a',quantity:2};
+  const b={...newPart([[0,0],[10,0],[10,5],[0,5]],'B'),id:'b',quantity:1};
+  const sheet:Document={...initial,parts:[a,b],placements:undefined,
+    settings:{...initial.settings,materialType:'sheet',materialWidthMm:100,materialLengthMm:100,clearanceMm:0}};
+  const quantities=safeFullPlateQuantities(sheet,[a,b]);
+  expect(quantities.get('a')).toBe(80);
+  expect(quantities.get('b')).toBe(40);
+  expect(quantities.get('a')!*100+quantities.get('b')!*50).toBeLessThanOrEqual(100*100);
+  // One selected part keeps the original exact box-grid behavior.
+  expect(safeFullPlateQuantities(sheet,[a]).get('a')).toBe(safeFullPlateQuantity(sheet,a));
 });
 
 test('genuine Sparrow WASM honors a forced manual angle on a nested DXF-style part',()=>{

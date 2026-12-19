@@ -22,7 +22,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { DEFAULT_SETTINGS, rotationSummary, type Document, type Part, type Point, type Result, type RotationRule } from './model';
 import { bounds } from './geometry/normalize';
-import { safeFullPlateQuantity } from './geometry/fullPlate';
+import { safeFullPlateQuantities } from './geometry/fullPlate';
 import { packResultIntoSheets } from './geometry/sheetPacking';
 import { netArea } from './geometry/validate';
 import { pathData } from './geometry/path';
@@ -341,16 +341,20 @@ export default function App({initialDocument=emptyProject(),initialError='',load
     return ()=>{window.removeEventListener('keydown',key);window.removeEventListener('keyup',endNudge);window.removeEventListener('blur',endNudge);};
   });
   async function fullPlateSelected() {
-    if(locked||selected.length!==1||!chosen)return;
+    if(locked||!selected.length)return;
     try {
       const target={...doc,settings:withMaterialType(doc.settings,'sheet')};
-      const quantity=safeFullPlateQuantity(target,chosen,result?.sheetCount??1);
-      if(quantity===chosen.quantity&&doc.settings.materialType==='sheet'){setError('Seçili parça zaten hesaplanan güvenli plaka kapasitesinde.');return;}
-      const next=syncQuantity({...target,parts:target.parts.map(part=>part.id===chosen.id?{...part,quantity}:part)});
+      const selectedParts=target.parts.filter(part=>selected.includes(part.id));
+      if(!selectedParts.length)return;
+      const quantities=safeFullPlateQuantities(target,selectedParts,result?.sheetCount??1);
+      const unchanged=doc.settings.materialType==='sheet'
+        &&selectedParts.every(part=>quantities.get(part.id)===part.quantity);
+      if(unchanged){setError('Seçili parçalar zaten hesaplanan güvenli plaka kapasitesinde.');return;}
+      const next=syncQuantity({...target,parts:target.parts.map(part=>quantities.has(part.id)?{...part,quantity:quantities.get(part.id)!}:part)});
       const before={before:doc,selection:selectedCopies,unused:unusedSelection};
       commit(next,true,'full-plate');
       fullPlateUndo.current=before;
-      setSelectedCopies(copyRefsFor(next,[chosen.id]));
+      setSelectedCopies(copyRefsFor(next,[...quantities.keys()]));
       await run(next,revision+1);
     }catch(error){setError(error instanceof Error?error.message:String(error));}
   }
@@ -759,7 +763,7 @@ export default function App({initialDocument=emptyProject(),initialError='',load
           <label>Durdurma koşulu<select value={doc.settings.timeLimitSeconds??'auto'} disabled={locked} onChange={e=>commit({...doc,settings:{...doc.settings,timeLimitSeconds:e.target.value==='auto'?null:Number(e.target.value) as 10|30|60|120|300|600}},false)}><option value="auto">Otomatik · en fazla 59 sn</option>{[10,30,60,120,300,600].map(s=><option value={s} key={s}>{s<60?`En fazla ${s} saniye`:`En fazla ${s/60} dakika`}</option>)}</select></label>
           <details className="solver-options"><summary>Yerleştirme seçenekleri</summary><label>Arama modu<select disabled={locked} value={doc.settings.solverPreset??'standard'} aria-describedby="preset-description" onChange={e=>commit({...doc,settings:{...doc.settings,solverPreset:e.target.value as 'standard'|'fast'}},false)}><option value="standard">Standart</option><option value="fast">Hızlı</option></select></label><small id="preset-description">{doc.settings.solverPreset==='fast'?'İyi yerleşimleri daha hızlı bulur; en iyi nihai yerleşimi kaçırabilir.':'En iyi nihai yerleşim için daha kapsamlı arama yapar.'}</small><label className="checkbox-container group-similar-option"><input className="custom-checkbox" type="checkbox" checked={!!doc.settings.groupSimilarParts} disabled={locked} aria-describedby="similar-grouping-status" onChange={e=>commit({...doc,settings:{...doc.settings,groupSimilarParts:e.target.checked}},true)}/><span className="checkmark" aria-hidden="true"/><span className="checkbox-label">Benzer şekilleri, ölçüleri biraz farklı olsa da, yan yana grupla</span></label><small id="similar-grouping-status" aria-live="polite">{doc.settings.groupSimilarParts?'Açık: Yerleştirme sırası benzer konturlara öncelik verir. Etkisini görmek için Parçaları yerleştir düğmesini kullanın.':'Kapalı: Normal yerleştirme sırası kullanılır. Değişiklikten sonra Parçaları yerleştir düğmesini kullanın.'}</small><label>İşlemci iş parçacıkları<select disabled={locked} value={threads} onChange={e=>setThreads(Number(e.target.value))}><option value={0}>Otomatik</option>{[1,2,3].map(n=><option key={n} value={n}>{n}</option>)}</select></label>{solver.workers&&<small>Son başlatılan çalışma: {solver.workers.actual} çözücü işçisi{solver.workers.actual===1?'':'s'}.{solver.workers.reason&&` ${solver.workers.reason}`}</small>}<small>{crossOriginIsolated?'Otomatik mod kararlı başlatma için 1 iş parçacığı kullanır. İstersen 2 veya 3 seçebilirsin.':'Bu tarayıcı oturumu tek iş parçacığı kullanır.'}</small></details>
           <small>Arama ilerlemediğinde otomatik durur. İstediğiniz zaman durdurabilirsiniz.</small>
-          {selected.length===1&&<div className="row-actions full-plate-actions"><button className="primary" disabled={locked} title={`Seçili parçayı ${result?.sheetCount??1} plakaya sığan güvenli kapasiteyle doldurur ve yerleştirmeyi başlatır. Plaka modu gerekirse otomatik açılır.`} onClick={()=>void fullPlateSelected()}>Tam plaka</button><button disabled={!fullPlateUndo.current} onClick={undoFullPlate}>Tam plaka iptal</button></div>}
+          {selected.length>0&&<div className="row-actions full-plate-actions"><button className="primary" disabled={locked} title={`Seçili ${selected.length} parçayı ${result?.sheetCount??1} plakaya sığan güvenli kapasiteyle doldurur ve yerleştirmeyi başlatır. Plaka modu gerekirse otomatik açılır.`} onClick={()=>void fullPlateSelected()}>Tam plaka</button><button disabled={!fullPlateUndo.current} onClick={undoFullPlate}>Tam plaka iptal</button></div>}
         </section>
       </aside>
 
