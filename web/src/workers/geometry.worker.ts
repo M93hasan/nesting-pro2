@@ -7,7 +7,7 @@ import { importDXF } from '../import/dxf';
 import { importPLT } from '../import/plt';
 import { importProject } from '../import/project';
 import { liveGeometry } from '../geometry/live';
-import { packResultIntoSheets } from '../geometry/multiSheet';
+import { packResultIntoSheets } from '../geometry/sheetPacking';
 import {libraryDocument} from '../import/library';
 import {editSelection} from '../geometry/manipulate';
 import {arrangePreparation,labelPoints} from '../geometry/preparation';

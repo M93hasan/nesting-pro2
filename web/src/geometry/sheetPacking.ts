@@ -51,7 +51,6 @@ function orientToStartCorner(doc:Document,result:Result,envelopes:Map<string,Rin
   return {...result,placements};
 }
 
-
 export function packResultIntoSheets(doc:Document,result:Result):Result {
   const envelopes=new Map(doc.parts.map(part=>[part.id,collisionRing(part)] as const));
   if(doc.settings.materialType!=='sheet')return orientToStartCorner(doc,result,envelopes);

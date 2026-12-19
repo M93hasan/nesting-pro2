@@ -5,7 +5,7 @@ import {initSync,run as wasmRun} from '../wasm/pkg/sparrow_web';
 import {importDXF} from '../src/import/dxf';
 import {solverInput} from '../src/import/sparrow';
 import {candidateResult} from '../src/workers/useSolver';
-import {packResultIntoSheets} from '../src/geometry/multiSheet';
+import {packResultIntoSheets} from '../src/geometry/sheetPacking';
 import {netArea,validate,worldParts} from '../src/geometry/validate';
 import {exportDXF} from '../src/export/dxf';
 import {bounds} from '../src/geometry/normalize';

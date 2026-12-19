@@ -130,7 +130,7 @@ Rulo DXF dışa aktarma davranışı, plaka modundaki çoklu plaka düzeninden b
 
 ## Plaka modu
 
-Plaka modunda hem genişlik hem uzunluk sabittir.
+Plaka modunda hem genişlik hem uzunluk sabittir. Sparrow yerleşimi rulo şeridi olarak üretir; Serula bu şeridi plaka sınırlarına göre böler ve her parçayı fiziksel plakalara atar.
 
 Örnek:
 
@@ -138,18 +138,11 @@ Plaka modunda hem genişlik hem uzunluk sabittir.
 1400 × 2000 mm
 ```
 
-Birinci plakaya bütün parçalar sığmıyorsa Serula kalan kopyaları **aynı Sparrow/Jagua motoruyla** sonraki fiziksel plakada yeniden çözer:
+- Plaka sayısı otomatik artar: Plaka 1, Plaka 2, Plaka 3…
+- Parçaların plaka içindeki göreli konumu, dönüşü ve geometrisi değişmez; yalnızca plaka içinde Y ötelemesi uygulanır.
+- Plaka sayısı çok yükselirse arayüzde uyarı gösterilir.
 
-```text
-Plaka 1 → sığan parçalar
-Plaka 2 → kalan parçalar
-Plaka 3 → hâlâ kalan parçalar
-...
-```
-
-Serula plaka modunda ikinci bir shelf/grid nesting algoritmasına geçmez. Her fiziksel plakanın gerçek yerleşimi Sparrow tarafından üretilir; Serula çoklu plaka orkestrasyonunu ve plaka sınırı kontrolünü yönetir.
-
-Bu yaklaşım, upstream Sparrow'un doğal olarak bir **irregular strip packing** çözücüsü olması nedeniyle çoklu fiziksel plaka davranışını uygulama katmanında koordine eder.
+Serula plaka modunda ikinci bir shelf/grid nesting algoritmasına geçmez; çoklu plaka dağıtımı ve plaka sınırı kontrolü uygulama katmanında yapılır.
 
 ---
 

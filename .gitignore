@@ -1,3 +1,6 @@
 .DS_Store
 __pycache__/
 .desloppify/
+
+# Generated Test DXF catalog
+web/public/examples/test klasoru dxf/catalog.json

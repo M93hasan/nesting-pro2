@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 import {expect,test} from 'vitest';
 import {DEFAULT_SETTINGS,newPart,type Document,type Result} from '../src/model';
 import {solverInput} from '../src/import/sparrow';
-import {packResultIntoSheets} from '../src/geometry/multiSheet';
+import {packResultIntoSheets} from '../src/geometry/sheetPacking';
 import {validate} from '../src/geometry/validate';
 
 test('sheet mode sends the same geometry, copies and solver input as roll mode',()=>{

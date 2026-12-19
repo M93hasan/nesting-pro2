@@ -2,12 +2,28 @@ import { useEffect, useState } from 'react';
 import { cleanZoneStyles, type ZoneStyles } from '../../components/design-zone-styles';
 import { cleanBlocks, type DesignBlock } from '../../components/design-blocks';
 
+export type DesignVisual = {background:string;panel:string;accent:string;radius:number;spacing:number;fontSize:number;workspaceOrder?:string[];zoneStyles?:ZoneStyles;blocks?:DesignBlock[]};
+
+const DESIGN_COLOR=/^#[0-9a-f]{6}$/i;
+const DESIGN_RANGES=[['radius',0,32],['spacing',8,40],['fontSize',12,22]] as const;
+
+/** Validates a design payload from the publish API or the live preview draft; returns null when invalid. */
+export function parseDesignVisual(value: unknown): DesignVisual | null {
+  if(!value||typeof value!=='object')return null;
+  const d=value as Record<string,unknown>;
+  if(!['background','panel','accent'].every(k=>typeof d[k]==='string'&&DESIGN_COLOR.test(d[k] as string)))return null;
+  if(!DESIGN_RANGES.every(([k,lo,hi])=>typeof d[k]==='number'&&Number.isFinite(d[k])&&(d[k] as number)>=lo&&(d[k] as number)<=hi))return null;
+  const orderCandidate=d.workspaceOrder;
+  const workspaceOrder=Array.isArray(orderCandidate)&&orderCandidate.length===3&&new Set(orderCandidate).size===3&&['parts','canvas','material'].every(x=>orderCandidate.includes(x))?[...orderCandidate] as string[]:undefined;
+  return {background:d.background as string,panel:d.panel as string,accent:d.accent as string,radius:d.radius as number,spacing:d.spacing as number,fontSize:d.fontSize as number,workspaceOrder,zoneStyles:cleanZoneStyles(d.zoneStyles),blocks:cleanBlocks(d.blocks)};
+}
+
 /** All visual-preview effects are isolated from the CAD editor state. */
 export function useDesignStudioAppearance() {
   // An explicit URL flag is required. The editor preview never changes the normal application.
   const designPreviewEnabled=typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('design-preview')==='1';
-  const [designPreview,setDesignPreview]=useState<{background:string;panel:string;accent:string;radius:number;spacing:number;fontSize:number;workspaceOrder?:string[];zoneStyles?:ZoneStyles;blocks?:DesignBlock[]}|null>(null);
-  const [publishedVisual,setPublishedVisual]=useState<{background:string;panel:string;accent:string;radius:number;spacing:number;fontSize:number;workspaceOrder?:string[];zoneStyles?:ZoneStyles;blocks?:DesignBlock[]}|null>(null);
+  const [designPreview,setDesignPreview]=useState<DesignVisual|null>(null);
+  const [publishedVisual,setPublishedVisual]=useState<DesignVisual|null>(null);
   useEffect(()=>{
     if(designPreviewEnabled)return;
     let active=true;
@@ -16,14 +32,10 @@ export function useDesignStudioAppearance() {
         const response=await fetch('/api/design/published',{credentials:'same-origin',cache:'no-store'});
         if(!response.ok)return;
         const data:unknown=await response.json();
-        const d=(data as {published?:{design?:Record<string,unknown>}|null})?.published?.design;
+        const d=(data as {published?:{design?:unknown}|null})?.published?.design;
         if(!d){if(active)setPublishedVisual(null);return;}
-        const color=/^#[0-9a-f]{6}$/i;
-        if(!['background','panel','accent'].every(k=>typeof d[k]==='string'&&color.test(d[k] as string)))return;
-        if(!([['radius',0,32],['spacing',8,40],['fontSize',12,22]] as const).every(([k,lo,hi])=>typeof d[k]==='number'&&Number.isFinite(d[k])&&(d[k] as number)>=lo&&(d[k] as number)<=hi))return;
-        const orderCandidate=d.workspaceOrder;
-        const workspaceOrder=Array.isArray(orderCandidate)&&orderCandidate.length===3&&new Set(orderCandidate).size===3&&['parts','canvas','material'].every(x=>orderCandidate.includes(x))?[...orderCandidate] as string[]:undefined;
-        if(active)setPublishedVisual({background:d.background as string,panel:d.panel as string,accent:d.accent as string,radius:d.radius as number,spacing:d.spacing as number,fontSize:d.fontSize as number,workspaceOrder,zoneStyles:cleanZoneStyles(d.zoneStyles),blocks:cleanBlocks(d.blocks)});
+        const visual=parseDesignVisual(d);
+        if(visual&&active)setPublishedVisual(visual);
       }catch{/* Published design failure must never block Nesting functionality. */}
     };
     void read();window.addEventListener('focus',read);
@@ -34,14 +46,8 @@ export function useDesignStudioAppearance() {
     const update=()=>{
       try{
         const raw=localStorage.getItem('serula-design-studio-live-preview-v1');
-        const value:unknown=JSON.parse(raw??'null');
-        if(!value||typeof value!=='object')return;
-        const d=value as Record<string,unknown>,color=/^#[0-9a-f]{6}$/i;
-        if(!['background','panel','accent'].every(k=>typeof d[k]==='string'&&color.test(d[k] as string)))return;
-        if(!([['radius',0,32],['spacing',8,40],['fontSize',12,22]] as const).every(([k,lo,hi])=>typeof d[k]==='number'&&(d[k] as number)>=lo&&(d[k] as number)<=hi))return;
-        const orderCandidate=d.workspaceOrder;
-        const workspaceOrder=Array.isArray(orderCandidate)&&orderCandidate.length===3&&new Set(orderCandidate).size===3&&['parts','canvas','material'].every(x=>orderCandidate.includes(x))?[...orderCandidate] as string[]:undefined;
-        setDesignPreview({background:d.background as string,panel:d.panel as string,accent:d.accent as string,radius:d.radius as number,spacing:d.spacing as number,fontSize:d.fontSize as number,workspaceOrder,zoneStyles:cleanZoneStyles(d.zoneStyles),blocks:cleanBlocks(d.blocks)});
+        const visual=parseDesignVisual(JSON.parse(raw??'null'));
+        if(visual)setDesignPreview(visual);
       }catch{/* Keep the original style when preview data is invalid. */}
     };
     const onRefresh=(event:MessageEvent)=>{

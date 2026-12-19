@@ -75,6 +75,8 @@ export function normalizeDocument(doc: Document, allowEmpty=false): Document {
   if (typeof doc.name !== 'string' || !doc.name.trim() || !Array.isArray(doc.parts) || (!allowEmpty&&!doc.parts.length) || doc.parts.length > 500) throw Error('Project needs 1–500 part types.');
   const s = doc.settings;
   if (!s || !Number.isFinite(s.materialWidthMm) || s.materialWidthMm <= 0 || s.materialWidthMm > LIMITS.extent || !Number.isFinite(s.clearanceMm) || s.clearanceMm < 0 || s.clearanceMm >= s.materialWidthMm || (s.timeLimitSeconds!==null && ![10,30,60,120,300,600].includes(s.timeLimitSeconds))) throw Error('Invalid material width, clearance, or run duration.');
+  if(s.materialType!==undefined&&!['roll','sheet'].includes(s.materialType))throw Error('Invalid material type.');
+  if(s.materialLengthMm!==undefined&&(!Number.isFinite(s.materialLengthMm)||s.materialLengthMm<=0||s.materialLengthMm>LIMITS.extent))throw Error('Invalid sheet length.');
   if(s.solverPreset!==undefined&&!['standard','fast'].includes(s.solverPreset))throw Error('Invalid solver preset.');
   if(s.groupSimilarParts!==undefined&&typeof s.groupSimilarParts!=='boolean')throw Error('Invalid similar-part grouping setting.');
   const seriesMultiplierText=String(doc.seriesMultiplier??1);

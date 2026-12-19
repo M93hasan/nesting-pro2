@@ -7,7 +7,7 @@ import {qualityAttempts} from './solverQuality';
 type WasmApi=Pick<typeof import('../../wasm/pkg/sparrow_web'),'run'|'thread_count'>;
 
 // Sheet mode intentionally uses the exact same Sparrow input and solver path as roll mode.
-// Fixed-length plates are derived only after a normal roll candidate returns (see multiSheet.ts).
+// Fixed-length plates are derived only after a normal roll candidate returns (see sheetPacking.ts).
 // This keeps DXF geometry, copies/demand, rotations, clearance and solver behavior identical.
 
 self.onmessage = async ({ data }: MessageEvent<Start | {type:'preload';threads:number}>) => {

@@ -1,4 +1,4 @@
-import {packResultIntoSheets} from '../geometry/multiSheet';
+import {packResultIntoSheets} from '../geometry/sheetPacking';
 import {validate} from '../geometry/validate';
 import type {Document,Result} from '../model';
 

@@ -4,7 +4,7 @@ import { newPart,DEFAULT_SETTINGS,type Document,type Result } from '../src/model
 import { normalizePart,normalizeRing } from '../src/geometry/normalize';
 import { validate,worldParts } from '../src/geometry/validate';
 import { importSparrow,solverInput } from '../src/import/sparrow';
-import { packResultIntoSheets } from '../src/geometry/multiSheet';
+import { packResultIntoSheets } from '../src/geometry/sheetPacking';
 import { exportSVG } from '../src/export/svg';
 import { importSVG } from '../src/import/svg';
 import { bounds } from '../src/geometry/normalize';

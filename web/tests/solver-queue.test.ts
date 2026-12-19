@@ -1,7 +1,7 @@
 import {afterEach,beforeEach,expect,test,vi} from 'vitest';
 import type {GeometryRequest,GeometryReply,SolverMessage} from '../src/workers/protocol';
 import {example,newPart,type Document,type Result} from '../src/model';
-import {packResultIntoSheets} from '../src/geometry/multiSheet';
+import {packResultIntoSheets} from '../src/geometry/sheetPacking';
 import {validate} from '../src/geometry/validate';
 
 // Drive the actual hook and mocked worker messages without a DOM/React renderer.

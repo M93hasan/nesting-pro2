@@ -2,12 +2,8 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import { lazy, Suspense } from 'react';
 const Admin = lazy(() => import('./Admin'));
-import './shadcn-dashboard.css';
-import './studio-dashboard.css';
-import './slate-ambience.css';
 import './compact-workspace.css';
-import './otp-form.css';
-import './auth-login-template.css';
+import './theme/theme.css';
 
 
 

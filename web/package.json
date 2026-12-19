@@ -9,11 +9,12 @@
     "wasm:build": "node scripts/build-wasm.mjs",
     "wasm:verify": "node scripts/verify-prebuilt-wasm.mjs",
     "test-dxf:catalog": "node scripts/generate-test-dxf-catalog.mjs",
-    "dev": "npm run test-dxf:catalog && vite --host 127.0.0.1",
+    "pages:generate": "node scripts/generate-static-pages.mjs",
+    "dev": "npm run pages:generate && npm run test-dxf:catalog && vite --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "npm run build && playwright test",
-    "build": "npm run test-dxf:catalog && npm run source:check && node --check worker/serula-worker.js && npm run wasm:verify && npm run typecheck && vite build",
+    "build": "npm run pages:generate && npm run test-dxf:catalog && npm run source:check && node --check worker/serula-worker.js && npm run wasm:verify && npm run typecheck && vite build",
     "preview": "vite preview --host 127.0.0.1"
   },
   "devDependencies": {

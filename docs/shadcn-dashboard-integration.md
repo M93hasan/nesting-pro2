@@ -67,3 +67,7 @@ DXF display bug: `Workspace.tsx` previously rendered the opaque `material-width-
 ## Mobile cancellation (follow-up)
 
 At the user's request the new slate palette and compact Parçalar controls are **desktop/tablet only (min-width 700px)**. All new mobile-specific palette/compaction overrides have been removed; below 700px the previously published Shadcn/Serula mobile layout remains unchanged. The SVG DXF foreground layering bug fix stays global, because that is a drawing-order fix, not a mobile UI redesign. The PR remains unmerged and production stays unchanged.
+
+## Tema 2027 single theme file (current)
+
+The separate `shadcn-dashboard.css`, `studio-dashboard.css`, `slate-ambience.css`, `auth-login-template.css` and `otp-form.css` theme layers were consolidated into `web/src/theme/theme.css`, covering the studio, admin panel, authentication/OTP and design editor with one neutral palette and automatic system dark mode. Their structural layout, responsive geometry and hit-area rules were preserved in `web/src/layout.css`; `compact-workspace.css`, `admin-compact-controls.css`, `components/DesignStudio.css` and `components/design-blocks.css` remain separate structural/feature stylesheets. No CAD geometry, toolpath, DXF export, event handler or Worker behavior changed, and no runtime appearance editor was added.
