@@ -343,9 +343,10 @@ export default function App({initialDocument=emptyProject(),initialError='',load
   async function fullPlateSelected() {
     if(locked||selected.length!==1||!chosen)return;
     try {
-      const quantity=safeFullPlateQuantity(doc,chosen,result?.sheetCount??1);
-      if(quantity===chosen.quantity){setError('Seçili parça zaten hesaplanan güvenli plaka kapasitesinde.');return;}
-      const next=syncQuantity({...doc,parts:doc.parts.map(part=>part.id===chosen.id?{...part,quantity}:part)});
+      const target={...doc,settings:withMaterialType(doc.settings,'sheet')};
+      const quantity=safeFullPlateQuantity(target,chosen,result?.sheetCount??1);
+      if(quantity===chosen.quantity&&doc.settings.materialType==='sheet'){setError('Seçili parça zaten hesaplanan güvenli plaka kapasitesinde.');return;}
+      const next=syncQuantity({...target,parts:target.parts.map(part=>part.id===chosen.id?{...part,quantity}:part)});
       const before={before:doc,selection:selectedCopies,unused:unusedSelection};
       commit(next,true,'full-plate');
       fullPlateUndo.current=before;
@@ -714,6 +715,7 @@ export default function App({initialDocument=emptyProject(),initialError='',load
         </div>;})}</div>
         {doc.parts.reduce((n,p)=>n+(Number.isFinite(p.quantity)?p.quantity:0),0)>500&&<p role="alert" className="field-error quantity-total">Bu çizim 500 kopya sınırını aşıyor. Devam etmek için adetleri azaltın.</p>}
         {doc.parts.some(part=>part.quantity===0)&&<button className="text-button clear-unused" disabled={locked} onClick={()=>commit({...doc,parts:doc.parts.filter(part=>part.quantity!==0)})}>Adedi sıfır olan parçaları kaldır</button>}
+        {selected.length===1&&<div className="row-actions full-plate-actions"><button className="primary" disabled={locked} title={`Seçili parçayı ${result?.sheetCount??1} plakaya sığan güvenli kapasiteyle doldurur ve yerleştirmeyi başlatır. Plaka modu gerekirse otomatik açılır.`} onClick={()=>void fullPlateSelected()}>Tam plaka</button><button disabled={!fullPlateUndo.current} onClick={undoFullPlate}>Tam plaka iptal</button></div>}
         <div className="add-shape"><button disabled={locked} onClick={()=>setShape('rectangle')}>Şekil çiz</button><button className="primary" disabled={locked} onClick={()=>input.current?.click()}>DXF İçe Aktar</button></div>
         <p className="import-formats">SVG, DXF veya PLT dosyası içe aktar</p>
         <div className="row-actions history"><button disabled={locked||!history.current.length} onClick={()=>restore()}>Geri al</button><button disabled={locked||!future.current.length} onClick={()=>restore(true)}>Yinele</button></div>
@@ -721,7 +723,6 @@ export default function App({initialDocument=emptyProject(),initialError='',load
 
         <details className="part-properties-inline part-properties-disclosure" aria-label="Parça özellikleri"><summary>Parça özellikleri</summary><div className="part-settings">{chosen?<>{selected.length===1?<label>Ad<input data-undo-field value={chosen.name} disabled={locked} onChange={e=>editPart({name:e.target.value},false,`name:${chosen.id}`)}/></label>:<h2>{selected.length} parça seçildi</h2>}
           {selectedBox?<SelectionControls key={JSON.stringify(selectedCopies)} unit={unit} box={selectedBox} disabled={locked} sizeLocked={selected.some(id=>doc.parts.some(part=>part.id===id&&(part.source.format==='dxf'||part.source.format==='plt')))} angle={selectedTransform.angle} angleLocked={selectedTransform.angleLocked} mirroredX={selectedTransform.mirrorX} mirroredY={selectedTransform.mirrorY} onPosition={positionSelection} onSize={(axis,value)=>void transformSelection({kind:'scale',factor:value/(selectedBox[axis+2]-selectedBox[axis]),pivot:[selectedBox[0],selectedBox[1]]})} onSetAngle={setSelectionAngle} onRotate={degrees=>void transformSelection({kind:'rotate',degrees,pivot:[(selectedBox[0]+selectedBox[2])/2,(selectedBox[1]+selectedBox[3])/2]})} onMirror={mirrorSelection} onUnlockAngle={unlockSelectionAngles} onValidity={setSizeValid}/>:<p className="muted">Kopya seçilmedi. Bu parçayı taşımak veya boyutlandırmak için adet alanından bir kopya ekleyin.</p>}
-          {selected.length===1&&<div className="row-actions"><button className="primary" disabled={locked||(doc.settings.materialType??'roll')!=='sheet'} title={(doc.settings.materialType??'roll')!=='sheet'?'Önce malzeme tipini Plaka seçin.':`Diğer parçalara dokunmadan seçili parçanın ${result?.sheetCount??1} plakaya sığan güvenli kopya kapasitesini hesaplar ve yerleştirmeyi başlatır.`} onClick={()=>void fullPlateSelected()}>Tam plaka</button><button disabled={!fullPlateUndo.current} onClick={undoFullPlate}>Tam plaka iptal</button></div>}
 
         </>:<p className="muted">Özelliklerini görmek için bir parça seçin.</p>}</div></details>
       </aside>
