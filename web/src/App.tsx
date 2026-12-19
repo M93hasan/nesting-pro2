@@ -76,6 +76,7 @@ export default function App({initialDocument=emptyProject(),initialError='',load
   const [fitRequest,setFitRequest]=useState(0);
   const [resultMode,setResultMode]=useState<'live'|'checked'>('live');
   const [threads,setThreads]=useState(0);
+  const [fullPlateCount,setFullPlateCount]=useState(1);
   const [sizeValid,setSizeValid]=useState(true),[downloadedResult,setDownloadedResult]=useState(false),[seriesDraft,setSeriesDraft]=useState<string>();
 
   const [unit,setUnit]=useState<DisplayUnit>(()=>{try{return localStorage.getItem('serula-units')==='in'?'in':'mm';}catch{return 'mm';}});
@@ -262,8 +263,8 @@ export default function App({initialDocument=emptyProject(),initialError='',load
       const optimistic=optimisticFullPlateQuantity(doc,doc.parts.filter(part=>part.quantity>0),pending.plates);
       if(!(optimistic>0)){fullPlateFollowUp.current=undefined;return;}
       const quantity=Math.min(optimistic,
-        Math.floor(pending.quantity*(pending.plates*plateLength)/occupied));
-      if(!(quantity>pending.quantity)){fullPlateFollowUp.current=undefined;return;}
+        Math.max(1,Math.floor(pending.quantity*(pending.plates*plateLength)/occupied)));
+      if(quantity===pending.quantity){fullPlateFollowUp.current=undefined;return;}
       const probeDocument={...doc,settings:{...doc.settings,timeLimitSeconds:10 as const},
         parts:doc.parts.map(part=>part.quantity>0?{...part,quantity}:part)};
       const probeRevision=revision+1000;
@@ -393,19 +394,22 @@ export default function App({initialDocument=emptyProject(),initialError='',load
     if(locked||!selected.length)return;
     try {
       const target={...doc,settings:withMaterialType(doc.settings,'sheet')};
-      const plates=result?.sheetCount??1;
+      const plates=Math.max(1,Math.min(100,Math.floor(fullPlateCount)));
       const selectedParts=target.parts.filter(part=>selected.includes(part.id));
       if(!selectedParts.length)return;
-      // With every part selected the plate fill can be trimmed afterwards;
+      // With every part selected the plate fill can be tightened afterwards;
       // otherwise stay with the guaranteed conservative estimate.
       const trimmable=selectedParts.length===target.parts.length;
-      const quantities=safeFullPlateQuantities(target,selectedParts,plates);
+      const safe=safeFullPlateQuantities(target,selectedParts,plates);
+      const current=Math.min(...selectedParts.map(part=>part.quantity));
+      const fitsNow=!!result&&(result.sheetCount??1)<=plates;
+      const first=Math.max([...safe.values()][0]??0,fitsNow?current:0);
+      const quantities=new Map([...safe.keys()].map(id=>[id,first] as const));
       const unchanged=doc.settings.materialType==='sheet'
         &&selectedParts.every(part=>quantities.get(part.id)===part.quantity);
       if(unchanged){setError('Seçili parçalar zaten hesaplanan güvenli plaka kapasitesinde.');return;}
       const next=syncQuantity({...target,parts:target.parts.map(part=>quantities.has(part.id)?{...part,quantity:quantities.get(part.id)!}:part)});
       const before={before:doc,selection:selectedCopies,unused:unusedSelection};
-      const first=[...quantities.values()][0]??0;
       fullPlateFollowUp.current=trimmable?{stage:'first',plates,revision:revision+1,quantity:first}:undefined;
       commit(next,true,'full-plate');
       fullPlateUndo.current=before;
@@ -818,7 +822,7 @@ export default function App({initialDocument=emptyProject(),initialError='',load
           <label>Durdurma koşulu<select value={doc.settings.timeLimitSeconds??'auto'} disabled={locked} onChange={e=>commit({...doc,settings:{...doc.settings,timeLimitSeconds:e.target.value==='auto'?null:Number(e.target.value) as 10|30|60|120|300|600}},false)}><option value="auto">Otomatik · en fazla 59 sn</option>{[10,30,60,120,300,600].map(s=><option value={s} key={s}>{s<60?`En fazla ${s} saniye`:`En fazla ${s/60} dakika`}</option>)}</select></label>
           <details className="solver-options"><summary>Yerleştirme seçenekleri</summary><label>Arama modu<select disabled={locked} value={doc.settings.solverPreset??'standard'} aria-describedby="preset-description" onChange={e=>commit({...doc,settings:{...doc.settings,solverPreset:e.target.value as 'standard'|'fast'}},false)}><option value="standard">Standart</option><option value="fast">Hızlı</option></select></label><small id="preset-description">{doc.settings.solverPreset==='fast'?'İyi yerleşimleri daha hızlı bulur; en iyi nihai yerleşimi kaçırabilir.':'En iyi nihai yerleşim için daha kapsamlı arama yapar.'}</small><label className="checkbox-container group-similar-option"><input className="custom-checkbox" type="checkbox" checked={!!doc.settings.groupSimilarParts} disabled={locked} aria-describedby="similar-grouping-status" onChange={e=>commit({...doc,settings:{...doc.settings,groupSimilarParts:e.target.checked}},true)}/><span className="checkmark" aria-hidden="true"/><span className="checkbox-label">Benzer şekilleri, ölçüleri biraz farklı olsa da, yan yana grupla</span></label><small id="similar-grouping-status" aria-live="polite">{doc.settings.groupSimilarParts?'Açık: Yerleştirme sırası benzer konturlara öncelik verir. Etkisini görmek için Parçaları yerleştir düğmesini kullanın.':'Kapalı: Normal yerleştirme sırası kullanılır. Değişiklikten sonra Parçaları yerleştir düğmesini kullanın.'}</small><label>İşlemci iş parçacıkları<select disabled={locked} value={threads} onChange={e=>setThreads(Number(e.target.value))}><option value={0}>Otomatik</option>{[1,2,3].map(n=><option key={n} value={n}>{n}</option>)}</select></label>{solver.workers&&<small>Son başlatılan çalışma: {solver.workers.actual} çözücü işçisi{solver.workers.actual===1?'':'s'}.{solver.workers.reason&&` ${solver.workers.reason}`}</small>}<small>{crossOriginIsolated?'Otomatik mod kararlı başlatma için 1 iş parçacığı kullanır. İstersen 2 veya 3 seçebilirsin.':'Bu tarayıcı oturumu tek iş parçacığı kullanır.'}</small></details>
           <small>Arama ilerlemediğinde otomatik durur. İstediğiniz zaman durdurabilirsiniz.</small>
-          {selected.length>0&&<div className="row-actions full-plate-actions"><button className="primary" disabled={locked} title={`Seçili ${selected.length} parçayı ${result?.sheetCount??1} plakaya sığan güvenli kapasiteyle doldurur ve yerleştirmeyi başlatır. Plaka modu gerekirse otomatik açılır.`} onClick={()=>void fullPlateSelected()}>Tam plaka</button><button disabled={!fullPlateUndo.current} onClick={undoFullPlate}>Tam plaka iptal</button></div>}
+          {selected.length>0&&<div className="row-actions full-plate-actions"><label className="full-plate-count">Plaka <input type="number" min={1} max={100} step={1} value={fullPlateCount} disabled={locked} onChange={e=>setFullPlateCount(Math.max(1,Math.min(100,Math.floor(e.target.valueAsNumber)||1)))}/></label><button className="primary" disabled={locked} title={`Seçili ${selected.length} parçayı ${fullPlateCount} plakaya sığan güvenli kapasiteyle doldurur ve yerleştirmeyi başlatır. Plaka modu gerekirse otomatik açılır.`} onClick={()=>void fullPlateSelected()}>Tam plaka</button><button disabled={!fullPlateUndo.current} onClick={undoFullPlate}>Tam plaka iptal</button></div>}
         </section>
       </aside>
 

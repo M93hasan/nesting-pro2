@@ -75,7 +75,7 @@ export function safeFullPlateQuantity(document:Document,selected:Part,plateCount
   if(budgets.copyBudget<=0||vertexBudget<=0)throw Error('Yeni kopyalar için proje sınırı dolu.');
   const areaBudget=Math.floor(Math.max(0,space.width*space.length*plateCount-budgets.usedOtherArea)/area);
   const conservative=Math.min(budgets.copyBudget,vertexBudget,areaBudget,gridSlots(document,selected,space));
-  if(!conservative||conservative<selected.quantity)
+  if(!conservative)
     throw Error('Mevcut parçalar ve ölçüler bu plakaya sığmıyor. Parça adetlerini veya malzeme boyutunu kontrol edin.');
   return conservative;
 }
@@ -97,7 +97,7 @@ export function safeFullPlateQuantities(document:Document,selected:Part[],plateC
   for(const part of selected)quantity=Math.min(quantity,gridSlots(document,part,space));
   quantity=Math.min(quantity,Math.floor(budgets.copyBudget/selected.length));
   if(totalVertices>0)quantity=Math.min(quantity,Math.floor(budgets.vertexBudget/totalVertices));
-  if(!(quantity>=1)||selected.some(part=>quantity<part.quantity))
+  if(!(quantity>=1))
     throw Error('Mevcut parçalar ve ölçüler bu plakaya sığmıyor. Parça adetlerini veya malzeme boyutunu kontrol edin.');
   return new Map(selected.map(part=>[part.id,quantity]));
 }
