@@ -14,21 +14,17 @@ test('settings validation preserves roll and sheet manufacturing boundaries',()=
   expect(hasInvalidNestingSettings(doc,false)).toBe(true);
   expect(hasInvalidNestingSettings({...doc,settings:{...doc.settings,materialType:'sheet'}},true)).toBe(true);
   expect(hasInvalidNestingSettings({...doc,settings:{...doc.settings,materialType:'sheet',materialLengthMm:200}},true)).toBe(false);
-  expect(hasInvalidNestingSettings({...doc,settings:{...doc.settings,materialType:'sheet',materialLengthMm:200,sheetUsableLengthMm:150}},true)).toBe(false);
-  expect(hasInvalidNestingSettings({...doc,settings:{...doc.settings,materialType:'sheet',materialLengthMm:200,sheetUsableLengthMm:201}},true)).toBe(true);
-  expect(hasInvalidNestingSettings({...doc,settings:{...doc.settings,materialType:'sheet',materialLengthMm:200,sheetUsableLengthMm:0}},true)).toBe(true);
   expect(hasInvalidNestingSettings({...doc,settings:{...doc.settings,clearanceMm:100}},true)).toBe(true);
   expect(hasInvalidNestingSettings({...doc,parts:[part(501)]},true)).toBe(true);
 });
 
-test('material type switching defaults the plate length and clears sheet fields for roll',()=>{
+test('material type switching defaults the plate length and clears it for roll',()=>{
   const sheet=withMaterialType(doc.settings,'sheet');
   expect(sheet.materialLengthMm).toBe(1000);
-  const remnant=withMaterialType({...sheet,sheetUsableLengthMm:600},'sheet');
-  expect(remnant.sheetUsableLengthMm).toBe(600);
-  const roll=withMaterialType(remnant,'roll');
+  const kept=withMaterialType({...sheet,materialLengthMm:750},'sheet');
+  expect(kept.materialLengthMm).toBe(750);
+  const roll=withMaterialType(kept,'roll');
   expect(roll.materialLengthMm).toBeUndefined();
-  expect(roll.sheetUsableLengthMm).toBeUndefined();
 });
 
 test('editing an expanded series resets the prior multiplier without mutating source',()=>{

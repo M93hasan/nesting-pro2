@@ -51,17 +51,6 @@ export default function Workspace({ document: doc, result, live, selected, selec
   const materialType = doc.settings.materialType??'roll';
   const showGenişlik = validMaterialWidth && (materialType==='roll' || materialWidthFocused);
   const showSheetFrame = materialType==='sheet' && validMaterialWidth && Number.isFinite(doc.settings.materialLengthMm) && (doc.settings.materialLengthMm??0)>0;
-  const sheetLength = doc.settings.materialLengthMm;
-  const usableLength = materialType==='sheet' && sheetLength!==undefined
-    ? Math.min(sheetLength, doc.settings.sheetUsableLengthMm ?? sheetLength)
-    : sheetLength;
-  const hasRemnant = materialType==='sheet' && doc.settings.sheetUsableLengthMm!==undefined
-    && sheetLength!==undefined && usableLength!==undefined && usableLength<sheetLength;
-  const usableFromTop = (doc.settings.startCorner ?? 'right-bottom') === 'right-top';
-  const sheetGuide = hasRemnant ? <g className="material-usable-guide" pointerEvents="none" aria-hidden="true">
-    <rect x="0" y={usableFromTop ? -(sheetLength!-usableLength!) : -sheetLength!} width={doc.settings.materialWidthMm} height={sheetLength!-usableLength!} fill="var(--muted)" fillOpacity=".08" stroke="none" />
-    <line x1="0" x2={doc.settings.materialWidthMm} y1={usableFromTop ? -(sheetLength!-usableLength!) : -usableLength!} y2={usableFromTop ? -(sheetLength!-usableLength!) : -usableLength!} stroke="var(--muted)" strokeDasharray="6 4" vectorEffect="non-scaling-stroke" />
-  </g> : null;
   const preview = displayedDrag?.transform?.edit, hit = (size.width < 700 ? 22 : 11) * unit;
 
   useEffect(() => {
@@ -276,13 +265,12 @@ export default function Workspace({ document: doc, result, live, selected, selec
       onLostPointerCapture={event => { touches.current.delete(event.pointerId); if (!touches.current.size) pinch.current = undefined; touchDraw.current = undefined; setDrag(undefined); setMarquee(undefined); }}>
       {!world && showSheetFrame && <g className="material-frame" data-material-frame="sheet" pointerEvents="none">
         <rect x="0" y={-doc.settings.materialLengthMm!} width={doc.settings.materialWidthMm} height={doc.settings.materialLengthMm!} vectorEffect="non-scaling-stroke" />
-        {sheetGuide}
         <text x={Math.max(2,3*unit)} y={-Math.max(2,3*unit)} fontSize={Math.max(11*unit,camera.w/75)}>
           {displayLength(doc.settings.materialWidthMm, displayUnit)} {displayUnit} × {displayLength(doc.settings.materialLengthMm!, displayUnit)} {displayUnit}
         </text>
       </g>}
       {world && (doc.settings.materialType==='sheet'&&doc.settings.materialLengthMm
-        ? Array.from({length:result!.sheetCount??1},(_,sheet)=><g key={sheet} transform={`translate(0 ${-sheet*(doc.settings.materialLengthMm!+20)})`}><rect x="0" y={-doc.settings.materialLengthMm!} width={doc.settings.materialWidthMm} height={doc.settings.materialLengthMm!} fill={outlines ? 'none' : 'var(--material-fill)'} stroke="var(--secondary)" vectorEffect="non-scaling-stroke" />{sheetGuide}<text x="2" y={-2} fontSize={camera.w/70} fill="var(--muted)">Plaka {sheet+1} · {displayLength(doc.settings.materialWidthMm, displayUnit)} × {displayLength(doc.settings.materialLengthMm!, displayUnit)} {displayUnit}{hasRemnant?` · kullanılabilir ${displayLength(usableLength!,displayUnit)} ${displayUnit}`:''}</text></g>)
+        ? Array.from({length:result!.sheetCount??1},(_,sheet)=><g key={sheet} transform={`translate(0 ${-sheet*(doc.settings.materialLengthMm!+20)})`}><rect x="0" y={-doc.settings.materialLengthMm!} width={doc.settings.materialWidthMm} height={doc.settings.materialLengthMm!} fill={outlines ? 'none' : 'var(--material-fill)'} stroke="var(--secondary)" vectorEffect="non-scaling-stroke" /><text x="2" y={-2} fontSize={camera.w/70} fill="var(--muted)">Plaka {sheet+1} · {displayLength(doc.settings.materialWidthMm, displayUnit)} × {displayLength(doc.settings.materialLengthMm!, displayUnit)} {displayUnit}</text></g>)
         : <><rect x="0" y={-result!.usedLengthMm} width={doc.settings.materialWidthMm} height={result!.usedLengthMm} fill={outlines ? 'none' : 'var(--material-fill)'} stroke="var(--secondary)" vectorEffect="non-scaling-stroke" /><text x="0" y={-result!.usedLengthMm - 2} fontSize={camera.w / 70} fill="var(--muted)">Rulo {displayLength(doc.settings.materialWidthMm, displayUnit)} {displayUnit} · kullanılan {(result!.usedLengthMm / unitScale(displayUnit)).toFixed(2)} {displayUnit}</text></>)}
       {showGenişlik && <g className="material-width-band" data-material-width-band={doc.settings.materialWidthMm} pointerEvents="none" aria-hidden="true"><rect x="0" y={coordinates.top} width={doc.settings.materialWidthMm} height={size.height * unit} /><path d={`M0,${coordinates.top}v${size.height * unit}M${doc.settings.materialWidthMm},${coordinates.top}v${size.height * unit}`} vectorEffect="non-scaling-stroke" /></g>}
       <g className="coordinate-grid" aria-hidden="true" pointerEvents="none" data-grid-step={coordinates.major}>{(['minor', 'major', 'origin'] as const).map(kind => <path key={kind} className={kind} fill="none" vectorEffect="non-scaling-stroke" d={[...coordinates.x.filter(t => (t.value === 0 ? 'origin' : t.major ? 'major' : 'minor') === kind).map(t => `M${t.mm},${coordinates.top}v${size.height * unit}`), ...coordinates.y.filter(t => (t.value === 0 ? 'origin' : t.major ? 'major' : 'minor') === kind).map(t => `M${coordinates.left},${-t.mm}h${size.width * unit}`)].join(' ')} />)}</g>
@@ -300,7 +288,7 @@ export default function Workspace({ document: doc, result, live, selected, selec
     </svg>
     {validMaterialWidth && <div className="material-size-badge" aria-label="Malzeme ölçüsü">
       {materialType==='sheet'&&showSheetFrame
-        ? `Plaka · ${displayLength(doc.settings.materialWidthMm,displayUnit)} × ${displayLength(doc.settings.materialLengthMm!,displayUnit)} ${displayUnit}${hasRemnant?` · kullanılabilir ${displayLength(usableLength!,displayUnit)} ${displayUnit}`:''}`
+        ? `Plaka · ${displayLength(doc.settings.materialWidthMm,displayUnit)} × ${displayLength(doc.settings.materialLengthMm!,displayUnit)} ${displayUnit}`
         : `Rulo · genişlik ${displayLength(doc.settings.materialWidthMm,displayUnit)} ${displayUnit}`}
     </div>}
     <svg className="coordinate-rulers" viewBox={`0 0 ${size.width} ${size.height}`} preserveAspectRatio="none" aria-label={`Koordinat cetvelleri, ${displayUnit}`} role="img"><rect x="0" y="0" width={size.width} height="20" /><rect x="0" y="0" width="20" height={size.height} /><path fill="none" d={[...coordinates.x.map(t => { const x = (t.mm - coordinates.left) / unit; return x < 22 ? '' : `M${x},${t.major ? 14 : 17}V20`; }), ...coordinates.y.map(t => { const y = (-t.mm - coordinates.top) / unit; return y < 22 ? '' : `M${t.major ? 14 : 17},${y}H20`; })].join(' ')} />{coordinates.x.filter(t => t.major).map(t => { const x = (t.mm - coordinates.left) / unit; return x < 22 ? null : <text key={t.value} x={x + 3} y="10" data-axis="x" data-value={t.value}>{t.value}</text>; })}{coordinates.y.filter(t => t.major).map(t => { const y = (-t.mm - coordinates.top) / unit; return y < 22 ? null : <text key={t.value} transform={`translate(10 ${y - 3}) rotate(-90)`} data-axis="y" data-value={t.value}>{t.value}</text>; })}<rect width="20" height="20" /><text x="10" y="12" textAnchor="middle">{displayUnit}</text></svg>

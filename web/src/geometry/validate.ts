@@ -120,14 +120,6 @@ export function validate(doc: Document, result: Result, serialized?: WorldPart[]
       const boundaryLength=doc.settings.materialType==='sheet'?doc.settings.materialLengthMm:result.usedLengthMm;
       if(!boundaryLength)throw Error('Sheet length is required.');
       v.maxBoundaryViolationMm=Math.max(v.maxBoundaryViolationMm,-b[0],-b[1],b[2]-doc.settings.materialWidthMm,b[3]-boundaryLength);
-      // A remnant restricts placement to the usable part of the plate, anchored
-      // at the selected start corner. The rest of the physical plate stays empty.
-      if(doc.settings.materialType==='sheet'&&doc.settings.sheetUsableLengthMm!==undefined){
-        const capacity=Math.min(boundaryLength,doc.settings.sheetUsableLengthMm);
-        const fromTop=doc.settings.startCorner==='right-top';
-        v.maxBoundaryViolationMm=Math.max(v.maxBoundaryViolationMm,
-          (fromTop?boundaryLength-capacity:0)-b[1],b[3]-(fromTop?boundaryLength:capacity));
-      }
       return b;
     });
     if(v.maxBoundaryViolationMm>RESULT_LINEAR_TOLERANCE_MM) v.errors.push(`Material boundary exceeded by ${v.maxBoundaryViolationMm} mm.`);
@@ -155,16 +147,14 @@ export function validate(doc: Document, result: Result, serialized?: WorldPart[]
     v.status=v.errors.length?'failed':'passed';
     if(v.status==='passed'&&doc.settings.materialType==='sheet'){
       const length=doc.settings.materialLengthMm!;
-      const capacity=Math.min(length,doc.settings.sheetUsableLengthMm??length);
       const lastSheet=(result.sheetCount??1)-1;
       const fromTop=doc.settings.startCorner==='right-top';
       let remnant:number|undefined;
-      // Full-width strip at the edge opposite the starting corner, limited to
-      // the usable (remnant) region rather than the whole physical plate.
+      // Full-width strip at the edge opposite the starting corner.
       for(const [index,box] of boxes.entries()){
         if((result.placements[index].sheetIndex??0)!==lastSheet)continue;
-        const freeLength=fromTop?box[1]-(length-capacity):capacity-box[3];
-        remnant=Math.min(remnant??capacity,freeLength);
+        const freeLength=fromTop?box[1]:length-box[3];
+        remnant=Math.min(remnant??length,freeLength);
       }
       if(remnant!==undefined)v.lastSheetRemnantLengthMm=Math.max(0,remnant);
     }

@@ -140,7 +140,6 @@ Plaka modunda hem genişlik hem uzunluk sabittir. Sparrow yerleşimi rulo şerid
 
 - Plaka sayısı otomatik artar: Plaka 1, Plaka 2, Plaka 3…
 - Parçaların plaka içindeki göreli konumu, dönüşü ve geometrisi değişmez; yalnızca plaka içinde Y ötelemesi uygulanır.
-- **Kullanılabilir uzunluk** girilirse her plakada yalnızca bu bölge kullanılır; kalan kısım boş kalır. Bu, artık plaka üzerine yerleştirme içindir.
 - Plaka sayısı çok yükselirse arayüzde uyarı gösterilir.
 
 Serula plaka modunda ikinci bir shelf/grid nesting algoritmasına geçmez; çoklu plaka dağıtımı ve plaka sınırı kontrolü uygulama katmanında yapılır.
@@ -217,7 +216,6 @@ Başlıca işlevler:
 - Rotasyon kuralı seçme
 - Rulo / Plaka seçimi
 - Malzeme genişliği ve plaka uzunluğu girişi
-- Artık plaka için kullanılabilir uzunluk girişi
 - Parça aralığı ayarı
 - Sağ alt / sağ üst başlangıç yönü
 - Otomatik nesting

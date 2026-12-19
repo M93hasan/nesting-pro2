@@ -11,10 +11,10 @@ it('round trips geometry, holes, provenance, settings and freshly checks the sav
   expect(review.replace).toBe(true);expect(review.document.parts).toEqual(p.parts);expect(review.document.settings).toEqual(p.settings);
   expect(review.result).toMatchObject({solverRevision:SOLVER_REVISION,seed:'42',elapsedSeconds:1.25,documentRevision:9,validation:{status:'passed',overlapAreaMm2:0,errors:[]}});
 });
-it('keeps the usable sheet length in saved projects',()=>{
+it('keeps the plate length in saved projects',()=>{
   const p=project();
-  const document={name:p.name,parts:p.parts,settings:{...p.settings,materialType:'sheet' as const,materialLengthMm:1000,sheetUsableLengthMm:600}};
-  expect(importProject(exportProject(document,p.revision)).document.settings).toMatchObject({materialType:'sheet',materialLengthMm:1000,sheetUsableLengthMm:600});
+  const document={name:p.name,parts:p.parts,settings:{...p.settings,materialType:'sheet' as const,materialLengthMm:1000}};
+  expect(importProject(exportProject(document,p.revision)).document.settings).toMatchObject({materialType:'sheet',materialLengthMm:1000});
 });
 it('round trips independent explicit copy placements',()=>{
   const p=project(),part={...p.parts[0],quantity:2},placements=[

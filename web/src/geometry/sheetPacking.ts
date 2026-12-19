@@ -1,4 +1,4 @@
-import type {Document,Part,Placement,Result,Ring,Settings} from '../model';
+import type {Document,Part,Placement,Result,Ring} from '../model';
 import {collisionRing} from './validate';
 
 type IntervalItem={placement:Placement;index:number;part:Part;minY:number;maxY:number};
@@ -7,16 +7,6 @@ type SheetChunk={items:IntervalItem[];minY:number;maxY:number};
 
 // Match the independent validator's 0.01 mm linear tolerance at exact fits.
 const SHEET_LINEAR_TOLERANCE_MM=0.01;
-
-/** Full usable length of one plate. A remnant leaves the rest of the plate unused. */
-export function sheetCapacityMm(settings:Settings):number|undefined {
-  const length=settings.materialLengthMm;
-  if(!length||!Number.isFinite(length)||length<=0)return undefined;
-  const usable=settings.sheetUsableLengthMm;
-  if(usable===undefined)return length;
-  if(!Number.isFinite(usable)||usable<=0)return undefined;
-  return Math.min(length,usable);
-}
 
 const rotatedBounds=(ring:Ring,angleDeg:number,mirrorX=false,mirrorY=false)=>{
   const a=angleDeg*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
@@ -64,9 +54,8 @@ function orientToStartCorner(doc:Document,result:Result,envelopes:Map<string,Rin
 export function packResultIntoSheets(doc:Document,result:Result):Result {
   const envelopes=new Map(doc.parts.map(part=>[part.id,collisionRing(part)] as const));
   if(doc.settings.materialType!=='sheet')return orientToStartCorner(doc,result,envelopes);
-  const width=doc.settings.materialWidthMm,length=doc.settings.materialLengthMm,capacity=sheetCapacityMm(doc.settings),gap=Math.max(0,doc.settings.clearanceMm);
+  const width=doc.settings.materialWidthMm,length=doc.settings.materialLengthMm,gap=Math.max(0,doc.settings.clearanceMm);
   if(!length||!Number.isFinite(length)||length<=0)throw Error('Plaka uzunluğu pozitif bir değer olmalıdır.');
-  if(!capacity||capacity<=0)throw Error('Kullanılabilir plaka uzunluğu pozitif bir değer olmalıdır.');
   if(result.placements.length&&result.placements.every(placement=>placement.sheetIndex!==undefined)){
     const sheetCount=Math.max(...result.placements.map(placement=>placement.sheetIndex??0))+1;
     return orientToStartCorner(doc,{...result,sheetCount,usedLengthMm:length*sheetCount},envelopes);
@@ -92,7 +81,7 @@ export function packResultIntoSheets(doc:Document,result:Result):Result {
     const b=rotatedBounds(envelopes.get(part.id)!,placement.angleDeg,placement.mirrorX,placement.mirrorY);
     const minX=placement.xMm+b[0],maxX=placement.xMm+b[2],minY=placement.yMm+b[1],maxY=placement.yMm+b[3];
     if(minX<-1e-6||maxX>width+1e-6)throw Error(`${part.name} malzeme genişliğinin dışına taşıyor.`);
-    if(maxY-minY>capacity+SHEET_LINEAR_TOLERANCE_MM)throw Error(`${part.name} seçilen plaka uzunluğuna sığmıyor.`);
+    if(maxY-minY>length+SHEET_LINEAR_TOLERANCE_MM)throw Error(`${part.name} seçilen plaka uzunluğuna sığmıyor.`);
     return {placement,index,part,minY,maxY};
   }).sort((a,b)=>a.minY-b.minY||a.maxY-b.maxY);
 
@@ -111,7 +100,7 @@ export function packResultIntoSheets(doc:Document,result:Result):Result {
   // bands into rigid chunks; different chunks may live on different plates.
   const chunks:SheetChunk[]=[];
   for(const band of bands){
-    if(band.maxY-band.minY<=capacity+SHEET_LINEAR_TOLERANCE_MM){
+    if(band.maxY-band.minY<=length+SHEET_LINEAR_TOLERANCE_MM){
       chunks.push({items:band.items,minY:band.minY,maxY:band.maxY});
       continue;
     }
@@ -123,7 +112,7 @@ export function packResultIntoSheets(doc:Document,result:Result):Result {
         continue;
       }
       const nextMax=Math.max(current.maxY,item.maxY);
-      if(nextMax-current.minY<=capacity+SHEET_LINEAR_TOLERANCE_MM){
+      if(nextMax-current.minY<=length+SHEET_LINEAR_TOLERANCE_MM){
         current.items.push(item);current.maxY=nextMax;
       }else{
         current={items:[item],minY:item.minY,maxY:item.maxY};
@@ -139,7 +128,7 @@ export function packResultIntoSheets(doc:Document,result:Result):Result {
   for(const chunk of chunks){
     const height=chunk.maxY-chunk.minY;
     let start=used+(used>0?gap:0);
-    if(start+height>capacity+SHEET_LINEAR_TOLERANCE_MM){sheetIndex++;used=0;start=0;}
+    if(start+height>length+SHEET_LINEAR_TOLERANCE_MM){sheetIndex++;used=0;start=0;}
     const offset=start-chunk.minY;
     for(const item of chunk.items)packed[item.index]={...item.placement,sheetIndex,yMm:item.placement.yMm+offset};
     used=start+height;

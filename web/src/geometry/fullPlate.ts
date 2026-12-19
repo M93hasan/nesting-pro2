@@ -1,7 +1,6 @@
 import {LIMITS,type Document,type Part,type Point} from '../model';
 import {bounds} from './normalize';
 import {collisionRing,netArea} from './validate';
-import {sheetCapacityMm} from './sheetPacking';
 
 /** Conservative, bounded sheet capacity for a selected part without deleting any others. */
 export function safeFullPlateQuantity(document:Document,selected:Part,plateCount=1):number {
@@ -11,7 +10,7 @@ export function safeFullPlateQuantity(document:Document,selected:Part,plateCount
   const gap=document.settings.clearanceMm;
   if(!length||!Number.isFinite(length)||length<=0||!Number.isFinite(width)||width<=0||!Number.isFinite(gap)||gap<0)
     throw Error('Geçerli plaka ölçüleri ve parça aralığı girin.');
-  const usableWidth=width-2*gap,usableLength=(sheetCapacityMm(document.settings)??0)-2*gap;
+  const usableWidth=width-2*gap,usableLength=length-2*gap;
   const envelope=collisionRing(selected);
   const area=netArea(selected);
   if(usableWidth<=0||usableLength<=0||!Number.isFinite(area)||area<=0)
