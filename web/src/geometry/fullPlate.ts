@@ -93,11 +93,29 @@ export function safeFullPlateQuantities(document:Document,selected:Part[],plateC
   const totalFootprint=selected.reduce((sum,part)=>sum+Math.max(1e-9,footprintArea(document,part)),0);
   const totalVertices=selected.reduce((sum,part)=>sum+vertices(part),0);
   const maxArea=Math.max(0,space.width*space.length*plateCount-budgets.usedOtherArea);
-  let quantity=Math.floor(maxArea/totalFootprint);
+  let quantity=Math.floor(maxArea/totalFootprint+1e-9);
   for(const part of selected)quantity=Math.min(quantity,gridSlots(document,part,space));
   quantity=Math.min(quantity,Math.floor(budgets.copyBudget/selected.length));
   if(totalVertices>0)quantity=Math.min(quantity,Math.floor(budgets.vertexBudget/totalVertices));
   if(!(quantity>=1)||selected.some(part=>quantity<part.quantity))
     throw Error('Mevcut parçalar ve ölçüler bu plakaya sığmıyor. Parça adetlerini veya malzeme boyutunu kontrol edin.');
   return new Map(selected.map(part=>[part.id,quantity]));
+}
+
+/**
+ * Upper bound used by the full plate probe. It deliberately ignores the
+ * conservative box grid and keeps only hard project and contour-area limits,
+ * so the checked probe can discover layouts that interlock better.
+ */
+export function optimisticFullPlateQuantity(document:Document,selected:Part[],plateCount=1):number {
+  if(!selected.length)throw Error('Tam plaka için en az bir parça seçin.');
+  if(document.settings.materialType!=='sheet')throw Error('Tam plaka için malzeme tipini Plaka seçin.');
+  const space=plateSpace(document,plateCount);
+  const budgets=projectBudgets(document,new Set(selected.map(part=>part.id)));
+  const totalNetArea=selected.reduce((sum,part)=>sum+Math.max(1e-9,netArea(part)),0);
+  const totalVertices=selected.reduce((sum,part)=>sum+vertices(part),0);
+  let quantity=Math.floor(Math.max(0,space.width*space.length*plateCount-budgets.usedOtherArea)/totalNetArea+1e-9);
+  quantity=Math.min(quantity,Math.floor(budgets.copyBudget/selected.length));
+  if(totalVertices>0)quantity=Math.min(quantity,Math.floor(budgets.vertexBudget/totalVertices));
+  return Math.max(0,quantity);
 }

@@ -22,7 +22,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { DEFAULT_SETTINGS, rotationSummary, type Document, type Part, type Point, type Result, type RotationRule } from './model';
 import { bounds } from './geometry/normalize';
-import { safeFullPlateQuantities } from './geometry/fullPlate';
+import { optimisticFullPlateQuantity, safeFullPlateQuantities } from './geometry/fullPlate';
 import { packResultIntoSheets } from './geometry/sheetPacking';
 import { netArea } from './geometry/validate';
 import { pathData } from './geometry/path';
@@ -68,6 +68,10 @@ export default function App({initialDocument=emptyProject(),initialError='',load
   const partAnchor=useRef(0),focusClick=useRef<HTMLInputElement|null>(null);
   const clipboardParts=useRef<string[]>([]);
   const fullPlateUndo=useRef<{before:Document;selection:CopyRef[];unused:string[]}|undefined>(undefined);
+  const fullPlateFollowUp=useRef<
+    |{stage:'first';plates:number;revision:number;quantity:number}
+    |{stage:'probe';plates:number;probeRevision:number;probeDocument:Document;baseResult:Result;baseRevision:number;baseSettings:Document['settings']}
+    |undefined>(undefined);
   const [busy,setBusy]=useState(false),[error,setError]=useState(initialError);
   const [fitRequest,setFitRequest]=useState(0);
   const [resultMode,setResultMode]=useState<'live'|'checked'>('live');
@@ -242,6 +246,51 @@ export default function App({initialDocument=emptyProject(),initialError='',load
     window.addEventListener('serula-remote-settings',apply);
     return()=>{window.removeEventListener('serula-user-settings',apply);window.removeEventListener('serula-remote-settings',apply)};
   },[doc,locked,result,revision]);
+  useEffect(()=>{
+    // Full plate runs a guaranteed conservative fill first, then probes a
+    // tighter quantity with the real solver and keeps it only when it still
+    // fits the target plate count.
+    const pending=fullPlateFollowUp.current;
+    if(!pending||running||busy)return;
+    if(pending.stage==='first'){
+      if(solver.state==='Error'||solver.state==='Stopped'||solver.state==='Ready'){fullPlateFollowUp.current=undefined;return;}
+      if(!result)return;
+      if(result.documentRevision!==pending.revision){fullPlateFollowUp.current=undefined;return;}
+      const occupied=sheetExtents(doc,result).reduce((sum,sheet)=>sum+sheet.lengthMm,0);
+      const plateLength=doc.settings.materialLengthMm??0;
+      if(!(occupied>0)||!(plateLength>0)){fullPlateFollowUp.current=undefined;return;}
+      const optimistic=optimisticFullPlateQuantity(doc,doc.parts.filter(part=>part.quantity>0),pending.plates);
+      if(!(optimistic>0)){fullPlateFollowUp.current=undefined;return;}
+      const quantity=Math.min(optimistic,
+        Math.floor(pending.quantity*(pending.plates*plateLength)/occupied));
+      if(!(quantity>pending.quantity)){fullPlateFollowUp.current=undefined;return;}
+      const probeDocument={...doc,settings:{...doc.settings,timeLimitSeconds:10 as const},
+        parts:doc.parts.map(part=>part.quantity>0?{...part,quantity}:part)};
+      const probeRevision=revision+1000;
+      fullPlateFollowUp.current={stage:'probe',plates:pending.plates,probeRevision,probeDocument,
+        baseResult:result,baseRevision:revision,baseSettings:doc.settings};
+      void run(probeDocument,probeRevision);
+      return;
+    }
+    if(revision!==pending.baseRevision){fullPlateFollowUp.current=undefined;return;}
+    const probe=solver.result;
+    if(!probe||probe.documentRevision!==pending.probeRevision){
+      if(solver.state==='Error'||solver.state==='Stopped'||solver.state==='Ready'){
+        fullPlateFollowUp.current=undefined;
+        solver.load(pending.baseResult);
+      }
+      return;
+    }
+    fullPlateFollowUp.current=undefined;
+    if((probe.sheetCount??1)<=pending.plates){
+      const undo=fullPlateUndo.current;
+      commit({...pending.probeDocument,settings:pending.baseSettings},true,'full-plate');
+      fullPlateUndo.current=undo;
+      solver.load({...probe,documentRevision:pending.baseRevision+1});
+    }else{
+      solver.load(pending.baseResult);
+    }
+  },[result,running,busy,solver.state,doc,revision]);
   async function prepareDocument(next:Document,pinnedIds:string[]=[],compact=false) {
     return prepareLayoutDocument(layoutPreparation,next,revision,++operation.current,pinnedIds,compact);
   }
@@ -344,14 +393,20 @@ export default function App({initialDocument=emptyProject(),initialError='',load
     if(locked||!selected.length)return;
     try {
       const target={...doc,settings:withMaterialType(doc.settings,'sheet')};
+      const plates=result?.sheetCount??1;
       const selectedParts=target.parts.filter(part=>selected.includes(part.id));
       if(!selectedParts.length)return;
-      const quantities=safeFullPlateQuantities(target,selectedParts,result?.sheetCount??1);
+      // With every part selected the plate fill can be trimmed afterwards;
+      // otherwise stay with the guaranteed conservative estimate.
+      const trimmable=selectedParts.length===target.parts.length;
+      const quantities=safeFullPlateQuantities(target,selectedParts,plates);
       const unchanged=doc.settings.materialType==='sheet'
         &&selectedParts.every(part=>quantities.get(part.id)===part.quantity);
       if(unchanged){setError('Seçili parçalar zaten hesaplanan güvenli plaka kapasitesinde.');return;}
       const next=syncQuantity({...target,parts:target.parts.map(part=>quantities.has(part.id)?{...part,quantity:quantities.get(part.id)!}:part)});
       const before={before:doc,selection:selectedCopies,unused:unusedSelection};
+      const first=[...quantities.values()][0]??0;
+      fullPlateFollowUp.current=trimmable?{stage:'first',plates,revision:revision+1,quantity:first}:undefined;
       commit(next,true,'full-plate');
       fullPlateUndo.current=before;
       setSelectedCopies(copyRefsFor(next,[...quantities.keys()]));

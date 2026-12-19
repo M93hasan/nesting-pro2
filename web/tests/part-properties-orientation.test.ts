@@ -1,14 +1,14 @@
 import {readFileSync} from 'node:fs';
 import {expect,test} from 'vitest';
 import {initSync,run as wasmRun} from '../wasm/pkg/sparrow_web';
-import {newPart,type Document} from '../src/model';
+import {DEFAULT_SETTINGS,newPart,type Document} from '../src/model';
 import {documentPlacements,mirrorPlacements,releasePlacementAngleLocks,rotatePlacements,rotateToNextOrientation,setPlacementAngles,withDocumentPlacements} from '../src/geometry/placements';
 import {solverInput} from '../src/import/sparrow';
 import {candidateResult} from '../src/workers/useSolver';
 import {validate,worldParts} from '../src/geometry/validate';
 import {exportDXF} from '../src/export/dxf';
 import {exportProject,importProject} from '../src/import/project';
-import {safeFullPlateQuantities,safeFullPlateQuantity} from '../src/geometry/fullPlate';
+import {optimisticFullPlateQuantity,safeFullPlateQuantities,safeFullPlateQuantity} from '../src/geometry/fullPlate';
 import type {Candidate} from '../src/workers/protocol';
 
 const fixture=():Document=>withDocumentPlacements({
@@ -119,6 +119,16 @@ test('multiple selected parts fill the plate with equal quantities',()=>{
   expect(quantities.get('a')!*100+quantities.get('b')!*50).toBeLessThanOrEqual(100*100);
   // One selected part keeps the original exact box-grid behavior.
   expect(safeFullPlateQuantities(sheet,[a]).get('a')).toBe(safeFullPlateQuantity(sheet,a));
+});
+
+test('optimistic mixed capacity ignores the box grid but keeps hard limits',()=>{
+  const holed=(id:string)=>({...newPart([[0,0],[10,0],[10,10],[0,10]],id),id,quantity:1,
+    holes:[[[1,1],[1,9],[9,9],[9,1]] as [number,number][]]});
+  const a=holed('a'),b=holed('b');
+  const sheet:Document={name:'optimistic',parts:[a,b],placements:undefined,
+    settings:{...DEFAULT_SETTINGS,materialType:'sheet',materialWidthMm:100,materialLengthMm:100,clearanceMm:0}};
+  expect(safeFullPlateQuantities(sheet,[a,b]).get('a')).toBe(50);
+  expect(optimisticFullPlateQuantity(sheet,[a,b])).toBe(138);
 });
 
 test('genuine Sparrow WASM honors a forced manual angle on a nested DXF-style part',()=>{
