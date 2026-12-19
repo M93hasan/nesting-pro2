@@ -17,9 +17,7 @@ export function importProject(text:string):ImportReview {
       if(!saved||saved.documentRevision!==data.revision||typeof saved.solverRevision!=='string'||!/^[a-f0-9]{40}(?:\+[a-z0-9.-]{1,64})?$/i.test(saved.solverRevision)||typeof saved.seed!=='string'||!/^\d{1,20}$/.test(saved.seed)||BigInt(saved.seed)>2n**64n-1n||!Number.isFinite(saved.elapsedSeconds)||saved.elapsedSeconds<0)throw Error('Invalid or mismatched result provenance.');
       // A stored badge has no authority. Check the placements against this file's
       // normalized geometry and the current numeric policy in the worker.
-      const placements=saved.placements.map(raw=>{const {sheetIndex:_legacySheetIndex,...placement}=raw as typeof raw&{sheetIndex?:unknown};return placement;});
-      const {lastSheetRemnantLengthMm:_legacyRemnant,...storedValidation}=saved.validation as typeof saved.validation&{lastSheetRemnantLengthMm?:unknown};
-      const candidate:Result={documentRevision:saved.documentRevision,solverRevision:saved.solverRevision,seed:saved.seed,elapsedSeconds:saved.elapsedSeconds,usedLengthMm:saved.usedLengthMm,placements,validation:storedValidation};
+      const candidate:Result={documentRevision:saved.documentRevision,solverRevision:saved.solverRevision,seed:saved.seed,elapsedSeconds:saved.elapsedSeconds,usedLengthMm:saved.usedLengthMm,placements:saved.placements,validation:saved.validation};
       const validation=validate(document,candidate);
       if(validation.status!=='passed')throw Error(validation.errors.join(' '));
       if(data.placements!==undefined) {

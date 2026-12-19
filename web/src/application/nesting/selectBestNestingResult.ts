@@ -1,17 +1,48 @@
-import type { Result } from '../../model';
+import { POLICY, type Document, type Result } from '../../model';
 
 /**
- * Rank validated candidates by strictly shorter used roll length.
+ * Rank validated candidates:
+ * - Roll: strictly shorter used length.
+ * - Sheet: fewer sheets, then a longer full-width remnant on the last sheet,
+ *   then shorter native Sparrow strip length.
  * Returned state is explicit so a rejected candidate cannot mutate the run.
  */
 export function selectBestNestingResult(input: {
+  materialType: Document['settings']['materialType'];
   best?: Result;
+  bestSheetSolverLength?: number;
   candidate: Result;
-}): { accepted: boolean; best?: Result } {
-  const { best, candidate } = input;
+  candidateSolverLength: number;
+}): { accepted: boolean; best?: Result; bestSheetSolverLength?: number } {
+  const { materialType, best, bestSheetSolverLength, candidate, candidateSolverLength } = input;
   if (candidate.validation.status !== 'passed') {
-    return { accepted: false, best };
+    return { accepted: false, best, bestSheetSolverLength };
   }
-  const accepted = !best || candidate.usedLengthMm < best.usedLengthMm;
-  return { accepted, best: accepted ? candidate : best };
+
+  if (materialType !== 'sheet') {
+    const accepted = !best || candidate.usedLengthMm < best.usedLengthMm;
+    return {
+      accepted,
+      best: accepted ? candidate : best,
+      bestSheetSolverLength,
+    };
+  }
+
+  const sheets = candidate.sheetCount ?? 1;
+  const bestSheets = best?.sheetCount ?? 1;
+  const remnant = candidate.validation.lastSheetRemnantLengthMm;
+  const bestRemnant = best?.validation.lastSheetRemnantLengthMm;
+  const remnantDifference = remnant !== undefined && bestRemnant !== undefined
+    ? remnant - bestRemnant
+    : 0;
+  const accepted = !best || sheets < bestSheets
+    || (sheets === bestSheets
+      && (remnantDifference > POLICY.linearMm
+        || (Math.abs(remnantDifference) <= POLICY.linearMm
+          && (bestSheetSolverLength === undefined || candidateSolverLength < bestSheetSolverLength))));
+  return {
+    accepted,
+    best: accepted ? candidate : best,
+    bestSheetSolverLength: accepted ? candidateSolverLength : bestSheetSolverLength,
+  };
 }

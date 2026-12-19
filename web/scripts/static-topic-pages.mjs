@@ -6,7 +6,7 @@ const SITE_URL = 'https://serula.site';
 
 const PAGE_STYLES = ':root{color-scheme:light;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#162a3b;background:#f5f8fa}*{box-sizing:border-box}body{margin:0;line-height:1.65}a{color:#005b9f}a:focus-visible{outline:3px solid #2c7db7;outline-offset:3px}header,main,footer{max-width:1000px;margin:auto;padding:22px 24px}header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:18px}nav{display:flex;flex-wrap:wrap;gap:14px}nav a{text-decoration:none;font-weight:600}main{padding-top:35px;padding-bottom:70px}h1{font-size:clamp(2rem,5vw,3.3rem);line-height:1.16;max-width:780px}h2{font-size:1.45rem;margin-top:2.2em}p,li{max-width:75ch}p.lead{font-size:1.2rem;color:#41586b}.hero{padding:25px 0 40px;border-bottom:1px solid #dae4eb}.button{display:inline-block;background:#0965a1;color:white;padding:13px 20px;border-radius:9px;text-decoration:none;font-weight:700;margin:10px 0}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:16px;margin:25px 0}.card{border:1px solid #d7e1ea;border-radius:12px;padding:18px;background:white}.card h2{margin:0 0 8px;font-size:1.15rem}footer{border-top:1px solid #dae4eb;color:#455766}small{font-size:.9rem}@media(max-width:600px){header,main,footer{padding-left:18px;padding-right:18px}}';
 
-const MORE_INFO = "Web tabanlı nesting uygulamasında DXF, SVG ve PLT dosyalarıyla çalışabilir, rulo malzeme üzerindeki yerleşimleri değerlendirebilirsiniz. İş akışına başlamadan önce çizimlerinizi ve üretim şartlarını doğrulayın.";
+const MORE_INFO = "Web tabanlı nesting uygulamasında DXF, SVG ve PLT dosyalarıyla çalışabilir, rulo ve plaka yerleşimlerini değerlendirebilirsiniz. İş akışına başlamadan önce çizimlerinizi ve üretim şartlarını doğrulayın.";
 const CARD_DESCRIPTION = 'Yerleşim ve üretim hazırlığı hakkında bilgi edinin.';
 
 export const TOPIC_PAGES = [
@@ -14,28 +14,28 @@ export const TOPIC_PAGES = [
     slug: 'dxf-nesting',
     label: 'DXF nesting',
     title: 'DXF Nesting Programı | Otomatik Parça Yerleştirme – Serula',
-    description: 'DXF, SVG ve PLT çizimlerini nesting için hazırlayın. Serula ile rulo malzeme üzerinde parça yerleştirme, kontrol ve DXF dışa aktarma sürecini keşfedin.',
+    description: 'DXF, SVG ve PLT çizimlerini nesting için hazırlayın. Serula ile rulo ve plaka üzerinde parça yerleştirme, kontrol ve DXF dışa aktarma sürecini keşfedin.',
     h1: 'DXF nesting ve otomatik parça yerleştirme',
-    lead: 'DXF çizimlerini kesim öncesi rulo malzeme üzerinde düzenlemek için kullanılan web tabanlı nesting iş akışı.',
+    lead: 'DXF çizimlerini kesim öncesi rulo veya plaka üzerinde düzenlemek için kullanılan web tabanlı nesting iş akışı.',
     sections: [
       ['DXF nesting nedir?', "Nesting, kesilecek parçaları belirli bir malzeme alanına yerleştirme işlemidir. Amaç, parça yönleri, kesim boşlukları ve üretim kısıtlarını dikkate alarak malzemeyi daha verimli kullanmaktır. Farklı parça şekilleri için otomatik yerleştirme, elle düzenlemeye kıyasla daha sistematik alternatifler değerlendirebilir."],
       ['Serula ile nasıl çalışılır?', "Serula Nesting Pro'da DXF, SVG ve PLT çizimlerini içe aktarabilir; parça adetlerini, döndürme seçeneklerini, malzeme genişliğini ve kesim aralığını ayarlayabilirsiniz. Çözüm sırasında yerleşim önizlemesini izleyebilir, sonuçları kontrol edip DXF çıktısı hazırlayabilirsiniz."],
       ['Üretim için nelere dikkat edilmeli?', "İçe aktarılan çizimin ölçü birimini ve kapalı konturlarını doğrulayın. Deliklerin, iç konturların, döndürmelerin ve ayna dönüşümlerinin beklenen şekilde işlendiğini kontrol edin. Kesim öncesinde oluşan DXF'yi üretim yazılımınızda tekrar açıp ölçüleri inceleyin."],
-      ['Rulo malzeme kullanımı', 'Rulo malzemede genişlik sabittir ve yerleşimin kullanılan uzunluğu üretim hesabı için önemlidir. Malzeme genişliğini ve parça aralığını işe uygun seçmek gerekir.'],
+      ['Rulo ve plaka farkı', 'Rulo malzemede yerleşimin kullanılan uzunluğu; plaka malzemede ise gereken plaka sayısı önemli olabilir. Malzeme tipini ve ölçülerini işe uygun seçmek üretim hesabı için gereklidir.'],
     ],
   },
   {
     slug: 'lazer-kesim-nesting',
     label: 'Lazer kesim',
     title: 'Lazer Kesim Nesting | DXF Parça Yerleştirme – Serula',
-    description: 'Lazer kesim için DXF parçalarını otomatik yerleştirin. Parça aralığı, delikler, döndürme, malzeme genişliği ve kesim öncesi kontrol hakkında bilgi alın.',
-    h1: 'Lazer kesimde nesting ve rulo yerleşimi',
-    lead: 'Lazer kesimde DXF parçalarını malzeme genişliğine uygun planlamak için malzeme ve kontur doğrulama adımları.',
+    description: 'Lazer kesim için DXF parçalarını otomatik yerleştirin. Parça aralığı, delikler, döndürme, plaka ölçüsü ve kesim öncesi kontrol hakkında bilgi alın.',
+    h1: 'Lazer kesimde nesting ve plaka yerleşimi',
+    lead: 'Lazer kesimde DXF parçalarını kesim tablasına uygun planlamak için malzeme ve kontur doğrulama adımları.',
     sections: [
-      ['Lazer kesim için nesting neden önemlidir?', 'Bir rulo malzeme üzerinde çok sayıda farklı parça kesildiğinde, parçaların sıralanışı ve yönü kullanılan uzunluğu etkileyebilir. Nesting, parçaların belirlenen genişlik, uzunluk ve aralık kuralları içinde yerleşmesini değerlendirmeye yardımcı olur.'],
+      ['Lazer kesim için nesting neden önemlidir?', 'Bir sac veya plaka üzerinde çok sayıda farklı parça kesildiğinde, parçaların sıralanışı ve yönü kullanılan plaka sayısını etkileyebilir. Nesting, parçaların belirlenen genişlik, uzunluk ve aralık kuralları içinde yerleşmesini değerlendirmeye yardımcı olur.'],
       ['Parça aralıkları ve konturlar', "Parça-parça mesafesi, kerf ve makinenizin teknik koşulları ayrı kavramlardır. Serula'daki aralık ayarını üretim hattınızın gerektirdiği güvenlik boşluğuna göre belirleyin. Delik ve iç konturların çizimle tutarlı kaldığını kesimden önce kontrol edin."],
-      ['Malzeme genişliği ve döndürme', 'Farklı yönlere döndürülebilen parçalar daha fazla yerleşim seçeneği oluşturabilir. Yalnızca imalat koşullarının izin verdiği açılara izin verin; malzeme yönü veya yüzey işlemi varsa bunu dikkate alın.'],
-      ['DXF çıktısını gözden geçirin', "Nesting sonucundan çıkan DXF'yi kesim yazılımında açarak mm ölçülerini, iç konturları ve parçaların malzeme üzerindeki yerleşimini inceleyin. Serula, makineye doğrudan kesim komutu gönderdiğini iddia etmez."],
+      ['Plaka ölçüsü ve döndürme', 'Farklı yönlere döndürülebilen parçalar daha fazla yerleşim seçeneği oluşturabilir. Yalnızca imalat koşullarının izin verdiği açılara izin verin; malzeme yönü veya yüzey işlemi varsa bunu dikkate alın.'],
+      ['DXF çıktısını gözden geçirin', "Nesting sonucundan çıkan DXF'yi kesim yazılımında açarak mm ölçülerini, iç konturları ve parçaların plakalara dağılımını inceleyin. Serula, makineye doğrudan kesim komutu gönderdiğini iddia etmez."],
     ],
   },
   {
@@ -46,8 +46,8 @@ export const TOPIC_PAGES = [
     h1: 'CNC kesim için DXF nesting iş akışı',
     lead: 'CNC üretiminde parçaları malzeme alanına yerleştirmek ve DXF çizimlerini kesime hazırlamak için pratik bir yaklaşım.',
     sections: [
-      ['CNC nesting nedir?', 'İki boyutlu CNC işlerinde parçaların rulo malzeme alanına sığdırılması yerleşim planının önemli bir bölümüdür. Nesting, farklı kopya adetlerini ve parçaların uygun yönlerini dikkate alarak aday düzenler oluşturur.'],
-      ['Malzeme sınırları ve toleranslar', "Gerçek malzeme genişlikleri, kenar boşlukları ve parça aralıkları iş emrindeki değerlerle uyumlu olmalıdır. Freze uç çapı, bağlama elemanları, tutucu payları ve takım yolları nesting'ten ayrı olarak CAM tarafında doğrulanmalıdır."],
+      ['CNC nesting nedir?', 'İki boyutlu CNC işlerinde parçaların levha veya rulo alanına sığdırılması yerleşim planının önemli bir bölümüdür. Nesting, farklı kopya adetlerini ve parçaların uygun yönlerini dikkate alarak aday düzenler oluşturur.'],
+      ['Malzeme sınırları ve toleranslar', "Gerçek plaka ölçüleri, kenar boşlukları ve parça aralıkları iş emrindeki değerlerle uyumlu olmalıdır. Freze uç çapı, bağlama elemanları, tutucu payları ve takım yolları nesting'ten ayrı olarak CAM tarafında doğrulanmalıdır."],
       ['Dosya hazırlama', 'DXF çizimindeki açık kontur, çift çizgi veya beklenmeyen ölçek yerleşim sonucunu etkileyebilir. İçe aktarma sonrası geometriyi kontrol edin ve kopya adetleri ile döndürme seçeneklerini doğrulayın.'],
       ['Nesting ile CAM arasındaki fark', 'Serula parçaların geometrik yerleşimini ve DXF çıktısını hazırlar; makineye özel G-code oluşturma, takım yolu seçimi veya kesim parametresi ayarlama yerine geçmez.'],
     ],

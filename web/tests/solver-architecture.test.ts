@@ -6,12 +6,12 @@ import { wallClockLimitSeconds } from '../src/domain/nesting/wallClockLimitSecon
 import { candidateResult as legacyCandidateResult, phaseImprovements as legacyPhaseImprovements, wallClockLimitSeconds as legacyClock } from '../src/workers/useSolver';
 import type { Candidate } from '../src/workers/protocol';
 
-const doc: Document = { name: 'roll', settings: { ...DEFAULT_SETTINGS, materialWidthMm: 100 }, parts: [{ ...newPart([[0,0],[10,0],[10,10],[0,10]]), id: 'p', quantity: 1 }], placements: [{ partId: 'p', copyIndex: 0, xMm: 0, yMm: 0, angleDeg: 0, mirrorX: true }] };
-const candidate = { type: 'candidate', runId: 1, documentRevision: 7, sequence: 1, report: 'ExplFeas', elapsedMs: 1500, solution: { strip_width: 120, layout: { placed_items: [{ item_id: 0, transformation: { rotation: 90, translation: [120, 12], reflected: false } }] } } } as Candidate;
+const doc: Document = { name: 'sheet', settings: { ...DEFAULT_SETTINGS, materialType: 'sheet', materialLengthMm: 100 }, parts: [{ ...newPart([[0,0],[10,0],[10,10],[0,10]]), id: 'p', quantity: 1 }], placements: [{ partId: 'p', copyIndex: 0, xMm: 0, yMm: 0, angleDeg: 0, mirrorX: true }] };
+const candidate = { type: 'candidate', runId: 1, documentRevision: 7, sequence: 1, report: 'SheetFeas', elapsedMs: 1500, solution: { strip_width: 120, layout: { placed_items: [{ item_id: 0, transformation: { rotation: 90, translation: [120, 12], reflected: false } }] } } } as Candidate;
 
-test('candidate mapping keeps translation, inverse rotation and original mirror', () => {
+test('candidate mapping keeps sheet index, translation, inverse rotation and original mirror', () => {
   const value = candidateResult(doc, candidate, 'seed');
-  expect(value.placements).toEqual([{ partId: 'p', copyIndex: 0, xMm: 12, yMm: 120, angleDeg: -90, mirrorX: true }]);
+  expect(value.placements).toEqual([{ partId: 'p', copyIndex: 0, xMm: 12, yMm: 20, angleDeg: -90, mirrorX: true, sheetIndex: 1 }]);
   expect(value.documentRevision).toBe(7);
   expect(value.elapsedSeconds).toBe(1.5);
   expect(value.validation.status).toBe('pending');

@@ -1,13 +1,14 @@
 import {readFileSync} from 'node:fs';
 import {expect,test} from 'vitest';
 import {initSync,run as wasmRun} from '../wasm/pkg/sparrow_web';
-import {newPart,type Document} from '../src/model';
+import {DEFAULT_SETTINGS,newPart,type Document} from '../src/model';
 import {documentPlacements,mirrorPlacements,releasePlacementAngleLocks,rotatePlacements,rotateToNextOrientation,setPlacementAngles,withDocumentPlacements} from '../src/geometry/placements';
 import {solverInput} from '../src/import/sparrow';
 import {candidateResult} from '../src/workers/useSolver';
 import {validate,worldParts} from '../src/geometry/validate';
 import {exportDXF} from '../src/export/dxf';
 import {exportProject,importProject} from '../src/import/project';
+import {optimisticFullPlateQuantity,safeFullPlateQuantities,safeFullPlateQuantity} from '../src/geometry/fullPlate';
 import type {Candidate} from '../src/workers/protocol';
 
 const fixture=():Document=>withDocumentPlacements({
@@ -85,6 +86,49 @@ test('saved projects keep individual orientation locks and mirror commands',()=>
   const saved=exportProject(changed,1),restored=importProject(saved).document;
   expect(documentPlacements(restored)[0]).toMatchObject({angleDeg:90,orientationLocked:true,mirrorX:true});
   expect(JSON.parse(solverInput(restored)).items[0].orientation.rotation.angles).toEqual([-90]);
+});
+
+test('full plate does not delete another type and caps generated copies conservatively',()=>{
+  const initial=fixture();
+  const other={...newPart([[0,0],[10,0],[10,10],[0,10]],'Other'),id:'other',quantity:2};
+  const sheet:Document={...initial,parts:[{...initial.parts[0],quantity:1},other],
+    placements:undefined,settings:{...initial.settings,materialType:'sheet',materialWidthMm:100,materialLengthMm:100,clearanceMm:1}};
+  const capacity=safeFullPlateQuantity(sheet,sheet.parts[0]);
+  // 20x10 box with 1mm spacing in a 98x98 usable sheet.
+  expect(capacity).toBeGreaterThan(1);
+  expect(capacity).toBeLessThanOrEqual(500-other.quantity);
+  const twoPlates=safeFullPlateQuantity(sheet,sheet.parts[0],2);
+  expect(twoPlates).toBeGreaterThan(capacity);
+  expect(twoPlates).toBeLessThanOrEqual(2*capacity);
+  expect(()=>safeFullPlateQuantity(sheet,sheet.parts[0],0)).toThrow();
+  expect(sheet.parts[1].quantity).toBe(2);
+  const target={...sheet,parts:sheet.parts.map(part=>part.id==='sole'?{...part,quantity:capacity}:part)};
+  expect(target.parts.find(part=>part.id==='other')?.quantity).toBe(2);
+  expect(()=>safeFullPlateQuantity({...sheet,settings:{...sheet.settings,materialLengthMm:5}},sheet.parts[0])).toThrow();
+});
+
+test('multiple selected parts fill the plate with equal quantities',()=>{
+  const initial=fixture();
+  const a={...newPart([[0,0],[10,0],[10,10],[0,10]],'A'),id:'a',quantity:2};
+  const b={...newPart([[0,0],[10,0],[10,5],[0,5]],'B'),id:'b',quantity:1};
+  const sheet:Document={...initial,parts:[a,b],placements:undefined,
+    settings:{...initial.settings,materialType:'sheet',materialWidthMm:100,materialLengthMm:100,clearanceMm:0}};
+  const quantities=safeFullPlateQuantities(sheet,[a,b]);
+  expect(quantities.get('a')).toBe(66);
+  expect(quantities.get('b')).toBe(66);
+  expect(quantities.get('a')!*100+quantities.get('b')!*50).toBeLessThanOrEqual(100*100);
+  // One selected part keeps the original exact box-grid behavior.
+  expect(safeFullPlateQuantities(sheet,[a]).get('a')).toBe(safeFullPlateQuantity(sheet,a));
+});
+
+test('optimistic mixed capacity ignores the box grid but keeps hard limits',()=>{
+  const holed=(id:string)=>({...newPart([[0,0],[10,0],[10,10],[0,10]],id),id,quantity:1,
+    holes:[[[1,1],[1,9],[9,9],[9,1]] as [number,number][]]});
+  const a=holed('a'),b=holed('b');
+  const sheet:Document={name:'optimistic',parts:[a,b],placements:undefined,
+    settings:{...DEFAULT_SETTINGS,materialType:'sheet',materialWidthMm:100,materialLengthMm:100,clearanceMm:0}};
+  expect(safeFullPlateQuantities(sheet,[a,b]).get('a')).toBe(50);
+  expect(optimisticFullPlateQuantity(sheet,[a,b])).toBe(138);
 });
 
 test('genuine Sparrow WASM honors a forced manual angle on a nested DXF-style part',()=>{

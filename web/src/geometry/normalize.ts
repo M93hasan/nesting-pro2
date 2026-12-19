@@ -75,6 +75,8 @@ export function normalizeDocument(doc: Document, allowEmpty=false): Document {
   if (typeof doc.name !== 'string' || !doc.name.trim() || !Array.isArray(doc.parts) || (!allowEmpty&&!doc.parts.length) || doc.parts.length > 500) throw Error('Project needs 1–500 part types.');
   const s = doc.settings;
   if (!s || !Number.isFinite(s.materialWidthMm) || s.materialWidthMm <= 0 || s.materialWidthMm > LIMITS.extent || !Number.isFinite(s.clearanceMm) || s.clearanceMm < 0 || s.clearanceMm >= s.materialWidthMm || (s.timeLimitSeconds!==null && ![10,30,60,120,300,600].includes(s.timeLimitSeconds))) throw Error('Invalid material width, clearance, or run duration.');
+  if(s.materialType!==undefined&&!['roll','sheet'].includes(s.materialType))throw Error('Invalid material type.');
+  if(s.materialLengthMm!==undefined&&(!Number.isFinite(s.materialLengthMm)||s.materialLengthMm<=0||s.materialLengthMm>LIMITS.extent))throw Error('Invalid sheet length.');
   if(s.solverPreset!==undefined&&!['standard','fast'].includes(s.solverPreset))throw Error('Invalid solver preset.');
   if(s.groupSimilarParts!==undefined&&typeof s.groupSimilarParts!=='boolean')throw Error('Invalid similar-part grouping setting.');
   const seriesMultiplierText=String(doc.seriesMultiplier??1);
@@ -102,13 +104,10 @@ export function normalizeDocument(doc: Document, allowEmpty=false): Document {
         return !!part && Number.isInteger(placement?.copyIndex) && placement.copyIndex>=0 && placement.copyIndex<part.quantity;
       })
     : doc.placements;
-  let placements: Placement[] | undefined;
   if (inputPlacements !== undefined) {
     if (!Array.isArray(inputPlacements)) throw Error('Placements must be an array.');
     const ids = new Set(parts.map(p=>p.id)), seen = new Set<string>();
-    placements = [];
-    for (const raw of inputPlacements as (Placement & {sheetIndex?: unknown})[]) {
-      const placement = raw && typeof raw === 'object' ? (({sheetIndex: _legacySheetIndex, ...clean}) => clean)(raw) : raw;
+    for (const placement of inputPlacements as Placement[]) {
       if (!placement || typeof placement.partId !== 'string' || !ids.has(placement.partId)
         || !Number.isInteger(placement.copyIndex) || placement.copyIndex < 0
         || !Number.isFinite(placement.xMm) || !Number.isFinite(placement.yMm)
@@ -122,9 +121,7 @@ export function normalizeDocument(doc: Document, allowEmpty=false): Document {
       const key = `${placement.partId}:${placement.copyIndex}`;
       if (seen.has(key)) throw Error('Copy placements must be unique.');
       seen.add(key);
-      placements.push(placement);
     }
   }
-  const { materialType: _legacyMaterialType, materialLengthMm: _legacyMaterialLengthMm, ...settings } = s as typeof s & { materialType?: unknown; materialLengthMm?: unknown };
-  return { ...doc, settings, seriesMultiplier:seriesMultiplierText==='1'?undefined:seriesMultiplierText, parts, placements, seriesCountMode:doc.seriesCountMode==='expanded'?'expanded':'production' };
+  return { ...doc, seriesMultiplier:seriesMultiplierText==='1'?undefined:seriesMultiplierText, parts, placements: inputPlacements, seriesCountMode:doc.seriesCountMode==='expanded'?'expanded':'production' };
 }
