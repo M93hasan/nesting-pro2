@@ -62,8 +62,8 @@ export function safeFullPlateQuantity(document:Document,selected:Part,plateCount
 }
 
 /**
- * Fill the current plates for several selected parts while preserving their
- * quantity ratio. A single-part selection keeps the exact box-grid capacity.
+ * Fill the current plates for several selected parts with an equal quantity
+ * per part. A single-part selection keeps the exact box-grid capacity.
  */
 export function safeFullPlateQuantities(document:Document,selected:Part[],plateCount=1):Map<string,number> {
   if(selected.length===1)return new Map([[selected[0].id,safeFullPlateQuantity(document,selected[0],plateCount)]]);
@@ -71,34 +71,14 @@ export function safeFullPlateQuantities(document:Document,selected:Part[],plateC
   if(document.settings.materialType!=='sheet')throw Error('Tam plaka için malzeme tipini Plaka seçin.');
   const space=plateSpace(document,plateCount);
   const budgets=projectBudgets(document,new Set(selected.map(part=>part.id)));
-  const bases=selected.map(part=>Math.max(1,part.quantity));
-  const areas=selected.map(part=>Math.max(1e-9,netArea(part)));
-  const partVertices=selected.map(vertices);
-  const areaPerScale=bases.reduce((sum,base,index)=>sum+base*areas[index],0);
-  const verticesPerScale=bases.reduce((sum,base,index)=>sum+base*partVertices[index],0);
-  const copiesPerScale=bases.reduce((sum,base)=>sum+base,0);
+  const totalArea=selected.reduce((sum,part)=>sum+Math.max(1e-9,netArea(part)),0);
+  const totalVertices=selected.reduce((sum,part)=>sum+vertices(part),0);
   const maxArea=Math.max(0,space.width*space.length*plateCount-budgets.usedOtherArea);
-  let scale=maxArea/areaPerScale;
-  for(const [index,part] of selected.entries()){
-    const slots=gridSlots(document,part,space);
-    if(!slots)throw Error('Mevcut parçalar ve ölçüler bu plakaya sığmıyor. Parça adetlerini veya malzeme boyutunu kontrol edin.');
-    scale=Math.min(scale,slots/bases[index]);
-  }
-  scale=Math.min(scale,budgets.copyBudget/copiesPerScale);
-  if(verticesPerScale>0)scale=Math.min(scale,budgets.vertexBudget/verticesPerScale);
-  if(!(scale>0))throw Error('Yeni kopyalar için proje sınırı dolu.');
-  const quantities=new Map(selected.map((part,index)=>[part.id,Math.floor(bases[index]*scale)] as const));
-  // Flooring keeps the total below the area budget, but a tiny scale must
-  // still leave one copy of each selected part.
-  for(const [index,part] of selected.entries()){
-    const quantity=Math.max(1,quantities.get(part.id)!);
-    if(quantity>gridSlots(document,part,space))throw Error('Mevcut parçalar ve ölçüler bu plakaya sığmıyor. Parça adetlerini veya malzeme boyutunu kontrol edin.');
-    quantities.set(part.id,quantity);
-  }
-  const totalArea=selected.reduce((sum,part)=>sum+(quantities.get(part.id)??0)*Math.max(1e-9,netArea(part)),0);
-  const totalCopies=selected.reduce((sum,part)=>sum+(quantities.get(part.id)??0),0);
-  const totalVertices=selected.reduce((sum,part,index)=>sum+(quantities.get(part.id)??0)*partVertices[index],0);
-  if(totalArea>maxArea+1e-6||totalCopies>budgets.copyBudget||totalVertices>budgets.vertexBudget)
+  let quantity=Math.floor(maxArea/totalArea);
+  for(const part of selected)quantity=Math.min(quantity,gridSlots(document,part,space));
+  quantity=Math.min(quantity,Math.floor(budgets.copyBudget/selected.length));
+  if(totalVertices>0)quantity=Math.min(quantity,Math.floor(budgets.vertexBudget/totalVertices));
+  if(!(quantity>=1)||selected.some(part=>quantity<part.quantity))
     throw Error('Mevcut parçalar ve ölçüler bu plakaya sığmıyor. Parça adetlerini veya malzeme boyutunu kontrol edin.');
-  return quantities;
+  return new Map(selected.map(part=>[part.id,quantity]));
 }
