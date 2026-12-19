@@ -1,10 +1,19 @@
-import {LIMITS,type Document,type Part,type Point} from '../model';
+import {LIMITS,type Document,type Part,type Point,type Ring} from '../model';
 import {bounds} from './normalize';
 import {collisionRing,netArea} from './validate';
 
 type PlateSpace={width:number;length:number;gap:number;plateCount:number};
 
 const vertices=(part:Part)=>part.outer.length+part.holes.reduce((n,r)=>n+r.length,0);
+const rotatedBox=(ring:Ring,degrees:number)=>{
+  const rad=degrees*Math.PI/180,c=Math.cos(rad),s=Math.sin(rad);
+  return bounds(ring.map(([x,y]):Point=>[x*c-y*s,x*s+y*c]));
+};
+const allowedAngles=(document:Document,part:Part):number[]=>{
+  const locked=document.placements?.find(copy=>copy.partId===part.id&&copy.orientationLocked);
+  return locked?[locked.angleDeg]
+    :part.rotations.kind==='discrete'?part.rotations.degrees:[0,90];
+};
 
 function plateSpace(document:Document,plateCount:number):PlateSpace {
   if(!Number.isInteger(plateCount)||plateCount<1||plateCount>LIMITS.copies)throw Error('Plaka sayısı pozitif bir tam sayı olmalıdır.');
@@ -20,13 +29,8 @@ function plateSpace(document:Document,plateCount:number):PlateSpace {
 // contours. Allowed orientations are considered, but user-locked angles win.
 function gridSlots(document:Document,part:Part,space:PlateSpace):number {
   const envelope=collisionRing(part);
-  const locked=document.placements?.find(copy=>copy.partId===part.id&&copy.orientationLocked);
-  const angles=locked?[locked.angleDeg]
-    :part.rotations.kind==='discrete'?part.rotations.degrees:[0,90];
-  const possible=angles.map(degrees=>{
-    const rad=degrees*Math.PI/180,c=Math.cos(rad),s=Math.sin(rad);
-    const rotated=envelope.map(([x,y]):Point=>[x*c-y*s,x*s+y*c]);
-    const [minX,minY,maxX,maxY]=bounds(rotated);
+  const possible=allowedAngles(document,part).map(degrees=>{
+    const [minX,minY,maxX,maxY]=rotatedBox(envelope,degrees);
     const w=maxX-minX,h=maxY-minY;
     if(!(w>0&&h>0))return 0;
     const across=Math.floor((space.width+space.gap+1e-7)/(w+space.gap));
@@ -34,6 +38,21 @@ function gridSlots(document:Document,part:Part,space:PlateSpace):number {
     return Math.max(0,across*down*space.plateCount);
   });
   return Math.max(0,...possible);
+}
+
+// Mixed parts cannot be packed by a single box grid. Their conservative area
+// budget uses the largest rotated bounding box the solver may choose, so the
+// estimate never assumes the optimistic net contour area.
+function footprintArea(document:Document,part:Part):number {
+  const envelope=collisionRing(part);
+  const locked=document.placements?.some(copy=>copy.partId===part.id&&copy.orientationLocked);
+  const angles=part.rotations.kind==='continuous'&&!locked
+    ? Array.from({length:12},(_,index)=>index*15)
+    : allowedAngles(document,part);
+  return Math.max(0,...angles.map(degrees=>{
+    const [minX,minY,maxX,maxY]=rotatedBox(envelope,degrees);
+    return (maxX-minX)*(maxY-minY);
+  }));
 }
 
 function projectBudgets(document:Document,excluded:Set<string>) {
@@ -71,10 +90,10 @@ export function safeFullPlateQuantities(document:Document,selected:Part[],plateC
   if(document.settings.materialType!=='sheet')throw Error('Tam plaka için malzeme tipini Plaka seçin.');
   const space=plateSpace(document,plateCount);
   const budgets=projectBudgets(document,new Set(selected.map(part=>part.id)));
-  const totalArea=selected.reduce((sum,part)=>sum+Math.max(1e-9,netArea(part)),0);
+  const totalFootprint=selected.reduce((sum,part)=>sum+Math.max(1e-9,footprintArea(document,part)),0);
   const totalVertices=selected.reduce((sum,part)=>sum+vertices(part),0);
   const maxArea=Math.max(0,space.width*space.length*plateCount-budgets.usedOtherArea);
-  let quantity=Math.floor(maxArea/totalArea);
+  let quantity=Math.floor(maxArea/totalFootprint);
   for(const part of selected)quantity=Math.min(quantity,gridSlots(document,part,space));
   quantity=Math.min(quantity,Math.floor(budgets.copyBudget/selected.length));
   if(totalVertices>0)quantity=Math.min(quantity,Math.floor(budgets.vertexBudget/totalVertices));
